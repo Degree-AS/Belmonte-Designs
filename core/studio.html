@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Core Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tokens.css">
+<style>
+  /* Core Studio — a light content tool for Core Beverages (prototype). Core tokens, its own layout. */
+  :root {
+    --ink: var(--core-ink); --mist: var(--core-mist); --chalk: var(--core-chalk); --graphite: var(--core-graphite);
+    --slate: var(--core-slate); --amber: var(--core-amber); --line: rgba(11, 15, 15, .14);
+    --display: var(--core-font-display); --sans: var(--core-font-sans); --stretch: var(--core-display-stretch);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3 { font-family: var(--display); font-stretch: var(--stretch); font-weight: 600; margin: 0; letter-spacing: -.01em; line-height: 1.1; }
+  .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Sidebar */
+  .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--ink); color: var(--mist); display: flex; flex-direction: column; padding: 22px 16px 18px; gap: 2px; }
+  .side .logo { display: flex; align-items: baseline; gap: 8px; padding: 0 10px 22px; }
+  .side .logo img { width: 112px; }
+  .side .logo span { font: 600 11px var(--display); font-stretch: var(--stretch); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+  .side .grp { margin: 16px 10px 4px; font: 600 10px var(--display); letter-spacing: .18em; text-transform: uppercase; color: rgba(224, 225, 216, .5); }
+  .side a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; text-decoration: none; font-size: 14px; color: rgba(224, 225, 216, .85); }
+  .side a:hover { background: rgba(224, 225, 216, .08); color: var(--mist); }
+  .side a.on { background: var(--mist); color: var(--ink); font-weight: 600; }
+  .side .count { min-width: 20px; padding: 1px 6px; background: var(--amber); color: var(--ink); font-size: 11px; font-weight: 600; text-align: center; }
+  .side .foot { margin-top: auto; padding: 16px 10px 0; display: grid; gap: 10px; font-size: 12px; color: rgba(224, 225, 216, .65); }
+  .side .foot a { padding: 0; font-size: 12px; text-decoration: underline; justify-content: flex-start; }
+  .switch { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .switch input { accent-color: var(--amber); }
+
+  /* Main */
+  .main { min-width: 0; }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px clamp(20px, 3vw, 40px); background: rgba(224, 225, 216, .92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .crumbs { font-size: 13px; color: var(--slate); }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  .who { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .who img { width: 32px; height: 32px; object-fit: cover; object-position: top; border-radius: 50%; filter: grayscale(1); }
+  .page { padding: clamp(24px, 3vw, 40px); max-width: 1180px; }
+  .page-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+  .page-head h1 { font-size: clamp(28px, 3vw, 40px); }
+  .page-head p { margin: 8px 0 0; color: var(--slate); max-width: 62ch; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .map { display: none; margin: -12px 0 20px; padding: 8px 12px; border-left: 3px solid #1971C2; background: #fff; font: 500 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #1971C2; }
+  .show-map .map { display: block; }
+  .show-map .fmap { display: block; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--ink); background: transparent; cursor: pointer; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .btn:hover { background: var(--ink); color: var(--mist); }
+  .btn.primary { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+  .btn.primary:hover { background: var(--ink); border-color: var(--ink); color: var(--mist); }
+  .btn.dark { background: var(--ink); color: var(--mist); }
+  .btn.dark:hover { background: var(--graphite); }
+  .btn.ghost { border-color: transparent; text-decoration: underline; padding-inline: 6px; }
+  .btn.ghost:hover { background: transparent; color: inherit; }
+  .btn.danger { border-color: #A23B2A; color: #A23B2A; }
+  .btn.danger:hover { background: #A23B2A; color: #fff; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; }
+
+  /* Cards, lists */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat { background: var(--chalk); border: 1px solid var(--ink); padding: 18px 20px; display: grid; gap: 4px; text-decoration: none; }
+  .stat:hover { background: #fff; }
+  .stat b { font: 600 34px/1 var(--display); font-stretch: var(--stretch); }
+  .stat span { font-size: 13px; color: var(--slate); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .panel { background: var(--chalk); border: 1px solid var(--ink); padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+  .panel h2 { font-size: 20px; }
+  .list { background: var(--chalk); border: 1px solid var(--ink); }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--line); text-decoration: none; }
+  .row:first-child { border-top: 0; }
+  a.row:hover { background: #fff; }
+  .row .t { font-weight: 600; }
+  .row .s { font-size: 13px; color: var(--slate); }
+  .row .r { display: flex; gap: 10px; align-items: center; }
+  .thumb { width: 56px; height: 42px; object-fit: cover; background: var(--mist); flex: none; }
+  .rowx { display: flex; gap: 14px; align-items: center; min-width: 0; }
+  .pill { display: inline-block; padding: 3px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--ink); white-space: nowrap; }
+  .pill.pub { background: var(--ink); color: var(--mist); }
+  .pill.draft { border-style: dashed; }
+  .pill.new { background: var(--amber); border-color: var(--amber); }
+  .pill.closed { color: var(--slate); border-color: var(--slate); }
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tools input, .tools select { padding: 9px 12px; border: 1px solid var(--ink); background: #fff; min-width: 220px; }
+  .empty { padding: 28px 18px; color: var(--slate); text-align: center; }
+
+  /* Editor */
+  .editor { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+  .form { background: var(--chalk); border: 1px solid var(--ink); padding: clamp(18px, 2.4vw, 28px); display: grid; grid-template-columns: 1fr 1fr; gap: 18px 18px; }
+  .f { display: grid; gap: 6px; min-width: 0; }
+  .f.wide { grid-column: 1 / -1; }
+  .f > label, .f > .lbl { font-size: 13px; font-weight: 600; }
+  .f .hint { font-size: 12px; color: var(--slate); }
+  .fmap { display: none; font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: #1971C2; }
+  .f input[type=text], .f input[type=email], .f input[type=number], .f input[type=date], .f input[type=url], .f select, .f textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 0; background: #fff; }
+  .f input:focus, .f select:focus, .f textarea:focus, .rte .ed:focus { outline: 2px solid var(--amber); outline-offset: 0; }
+  .f textarea { min-height: 110px; resize: vertical; }
+  .f.locked input, .f.locked textarea { background: transparent; border-style: dashed; color: var(--slate); }
+  .lock { font-size: 11px; font-weight: 600; color: var(--slate); }
+  .rte { border: 1px solid var(--ink); background: #fff; }
+  .rte .bar { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); background: var(--chalk); }
+  .rte .bar button { min-width: 32px; padding: 5px 8px; border: 1px solid transparent; background: none; cursor: pointer; font-size: 13px; }
+  .rte .bar button:hover { border-color: var(--ink); }
+  .rte .ed { min-height: 220px; padding: 14px 16px; line-height: 1.6; }
+  .rte .ed h2 { font-size: 22px; margin: 14px 0 6px; }
+  .rte .ed p { margin: 0 0 10px; }
+  .rte .ed blockquote { margin: 10px 0; padding-left: 16px; border-left: 3px solid var(--amber); font-style: italic; }
+  .img-field { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .img-field img { width: 160px; height: 110px; object-fit: cover; background: var(--mist); border: 1px solid var(--line); }
+  .img-field .ph { width: 160px; height: 110px; display: grid; place-items: center; border: 1px dashed var(--slate); color: var(--slate); font-size: 12px; }
+  .side-panel { display: grid; gap: 16px; position: sticky; top: 76px; }
+  .side-panel .panel { gap: 10px; }
+  .side-panel .btn { justify-content: center; }
+  .meta-list { display: grid; gap: 6px; font-size: 13px; }
+  .meta-list div { display: flex; justify-content: space-between; gap: 10px; }
+  .meta-list span:first-child { color: var(--slate); }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+  .check input { accent-color: var(--amber); margin-top: 3px; }
+  .linkrows { display: grid; gap: 8px; }
+  .linkrow { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+  .linkrow input, .linkrow select { padding: 8px 10px; border: 1px solid var(--ink); background: #fff; width: 100%; min-width: 0; }
+  .linkrow .ctl { display: flex; gap: 4px; }
+  .note { padding: 12px 14px; background: #fff; border-left: 3px solid var(--amber); font-size: 13px; }
+  .app-detail dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; font-size: 14px; }
+  .app-detail dt { color: var(--slate); }
+  .app-detail dd { margin: 0; overflow-wrap: anywhere; }
+  .blocks-ed { display: grid; gap: 14px; }
+  .block-card { background: var(--chalk); border: 1px solid var(--ink); }
+  .block-card > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+  .block-card > header b { font: 600 12px var(--display); letter-spacing: .14em; text-transform: uppercase; }
+  .block-card > .form { border: 0; background: transparent; }
+  .block-card .ro { padding: 14px 18px; font-size: 13px; color: var(--slate); }
+
+  .toast { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; gap: 14px; align-items: center; padding: 14px 18px; background: var(--ink); color: var(--mist); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: 14px; }
+  .toast a { color: var(--amber); }
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 14px; }
+    .side .grp, .side .foot { display: none; }
+    .side .logo { flex-basis: 100%; padding-bottom: 8px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .grid2, .editor { grid-template-columns: 1fr; }
+    .side-panel { position: static; }
+  }
+  @media (max-width: 600px) { .form { grid-template-columns: 1fr; } .linkrow { grid-template-columns: 1fr; } .stats { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Studio">
+    <a class="logo" href="#overview" style="padding:0 10px 22px;background:none"><img src="assets/wordmark-mist.png" alt="Core Beverages"><span>Studio</span></a>
+    <a href="#overview" data-nav="overview">Overview</a>
+    <div class="grp">Content</div>
+    <a href="#news" data-nav="news">News</a>
+    <a href="#tenders" data-nav="tenders">Tenders</a>
+    <a href="#applications" data-nav="applications">Applications <span class="count" data-count-new></span></a>
+    <div class="grp">Pages</div>
+    <a href="#front" data-nav="front">Front page</a>
+    <a href="#team" data-nav="team">Team</a>
+    <a href="#contact" data-nav="contact">Contact page</a>
+    <a href="#navigation" data-nav="navigation">Menu &amp; links</a>
+    <div class="grp">Catalogue</div>
+    <a href="#producers" data-nav="producers">Producers</a>
+    <a href="#products" data-nav="products">Products</a>
+    <div class="foot">
+      <label class="switch"><input type="checkbox" data-toggle-map> Show Crystallize mapping</label>
+      <a href="index.html" target="_blank" rel="noopener">Open the website ↗</a>
+      <a href="#" data-reset>Reset prototype data</a>
+      <span>Prototype: changes are saved in this browser only.</span>
+    </div>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <div class="crumbs" data-crumbs></div>
+      <div class="who" data-who></div>
+    </header>
+    <div class="page" data-page></div>
+  </div>
+</div>
+<div class="toast" data-toast hidden></div>
+
+<script src="assets/brand.js"></script>
+<script>
+(() => {
+  "use strict";
+  const BASE = window.BRAND;
+  const KEY = "core-studio-v1", APPS = "core-studio-applications";
+  const clone = (x) => JSON.parse(JSON.stringify(x ?? null));
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const slugify = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+  const today = () => new Date().toISOString().slice(0, 10);
+  const fmtDate = (d) => d ? new Date(d.length > 10 ? d : d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  const fmtTime = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  // Keep only simple formatting from the editor (no scripts, styles or event attributes)
+  const clean = (html) => {
+    const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+    doc.querySelectorAll("script,style,iframe,object").forEach((n) => n.remove());
+    doc.querySelectorAll("*").forEach((n) => [...n.attributes].forEach((a) => { if (a.name !== "href" || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name); }));
+    return doc.body.firstChild.innerHTML.trim();
+  };
+
+  // ---------- State: brand.js as the starting point, edits from this browser on top ----------
+  const DEFAULT_MENU = [["Home", "#home"], ["Our producers", "#producers"], ["Our selection", "#products"], ["News", "#articles"], ["Our team", "#team"], ["Contact", "#contact"]];
+  let S;
+  function load() {
+    const s = read(KEY) || {};
+    S = {
+      articles: s.articles || clone(BASE.articles).map((a) => ({ status: "published", ...a })),
+      tenders: s.tenders || clone(BASE.tenders?.items || []).map((x) => ({ status: "published", ...x })),
+      notify: s.notify || BASE.tenders?.notify || "",
+      tendersIntro: s.tendersIntro || clone(BASE.tenders?.intro || { label: "Tenders", lead: "", body: [] }),
+      team: s.team || clone(BASE.team),
+      contactGroups: s.contactGroups || clone(BASE.contactGroups || []),
+      nav: s.nav || clone(BASE.nav),
+      menu: s.menu || clone(BASE.menu || DEFAULT_MENU),
+      footerLinks: s.footerLinks || clone(BASE.footerLinks || (BASE.menu || DEFAULT_MENU).slice(1)),
+      home: s.home || clone(BASE.home),
+      contact: s.contact || clone(BASE.contact),
+      producers: s.producers || {},
+      wines: s.wines || {},
+    };
+  }
+  function save(msg, view) {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { toast("Not saved: the browser's prototype storage is full. Try a smaller image."); return false; }
+    if (msg) toast(msg, view);
+    return true;
+  }
+  const apps = () => read(APPS) || [];
+  const saveApps = (list) => { try { localStorage.setItem(APPS, JSON.stringify(list)); } catch (e) { toast("Not saved: storage is full."); } };
+  load();
+
+  const people = () => [S.team.lead, ...S.team.members];
+  const sabrina = people().find((p) => /Sabrina/.test(p.name)) || S.team.lead;
+  const tenderOpen = (x) => new Date(x.deadline + "T23:59:59") >= new Date();
+  const imgSrc = (img) => img?.photo || "";
+
+  // ---------- UI helpers ----------
+  const $ = (sel, el = document) => el.querySelector(sel);
+  let toastTimer;
+  function toast(text, view) {
+    const t = $("[data-toast]");
+    t.innerHTML = `<span>${esc(text)}</span>${view ? `<a href="${esc(view)}" target="_blank" rel="noopener">View on site ↗</a>` : ""}`;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), 4200);
+  }
+  const map = (text) => `<p class="map">Crystallize: ${esc(text)}</p>`;
+  const fmap = (text) => text ? `<span class="fmap">${esc(text)}</span>` : "";
+  const pill = (status) => `<span class="pill ${status === "published" ? "pub" : status}">${esc({ published: "Published", draft: "Draft", new: "New", read: "Read", shortlisted: "Shortlisted", declined: "Declined", closed: "Closed", open: "Open", handled: "Handled" }[status] || status)}</span>`;
+
+  // Fields: text | email | number | date | textarea | rich | image | select | check | locked
+  function field(f, value) {
+    const id = "f-" + f.key;
+    const wide = f.wide || ["textarea", "rich", "image"].includes(f.type) ? " wide" : "";
+    const head = `<label for="${id}">${esc(f.label)}${f.optional ? ` <span class="hint">optional</span>` : ""}</label>${fmap(f.map)}`;
+    const hint = f.hint ? `<span class="hint">${esc(f.hint)}</span>` : "";
+    if (f.type === "locked") return `<div class="f locked${wide}">${head}<input id="${id}" type="text" value="${esc(value)}" readonly><span class="lock">🔒 ${esc(f.lock || "From the ERP (D365); changes are made there")}</span></div>`;
+    if (f.type === "textarea") return `<div class="f${wide}">${head}<textarea id="${id}" data-k="${f.key}" ${f.required ? "required" : ""}>${esc(value)}</textarea>${hint}</div>`;
+    if (f.type === "rich") return `<div class="f wide"><span class="lbl">${esc(f.label)}</span>${fmap(f.map)}<div class="rte"><div class="bar" role="toolbar" aria-label="Formatting">
+        <button type="button" data-cmd="formatBlock" data-arg="h2" title="Heading">H</button><button type="button" data-cmd="bold" title="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+        <button type="button" data-cmd="insertUnorderedList" title="Bullet list">• List</button><button type="button" data-cmd="formatBlock" data-arg="blockquote" title="Quote">“ Quote</button>
+        <button type="button" data-cmd="createLink" title="Link">Link</button><button type="button" data-cmd="formatBlock" data-arg="p" title="Normal text">¶</button></div>
+        <div class="ed" contenteditable="true" data-k="${f.key}" data-rich>${value || "<p></p>"}</div></div>${hint}</div>`;
+    if (f.type === "image") return `<div class="f wide">${head}<div class="img-field" data-img="${f.key}">${value ? `<img src="${esc(value)}" alt="">` : `<span class="ph">No image</span>`}
+        <label class="btn sm">Upload image<input type="file" accept="image/*" data-upload="${f.key}" hidden></label>${value ? `<button type="button" class="btn ghost sm" data-clear-img="${f.key}">Remove</button>` : ""}</div><input type="hidden" data-k="${f.key}" value="${esc(value)}">${hint}</div>`;
+    if (f.type === "select") return `<div class="f${wide}">${head}<select id="${id}" data-k="${f.key}">${f.options.map((o) => `<option ${o === value ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>${hint}</div>`;
+    if (f.type === "check") return `<div class="f${wide}"><label class="check"><input type="checkbox" data-k="${f.key}" ${value ? "checked" : ""}> ${esc(f.label)}</label>${fmap(f.map)}${hint}</div>`;
+    return `<div class="f${wide}">${head}<input id="${id}" type="${f.type || "text"}" data-k="${f.key}" value="${esc(value)}" ${f.required ? "required" : ""} ${f.step ? `step="${f.step}"` : ""}>${hint}</div>`;
+  }
+  // Read the values of a rendered form back
+  function values(root) {
+    const out = {};
+    root.querySelectorAll("[data-k]").forEach((el) => {
+      const k = el.dataset.k;
+      out[k] = el.matches("[data-rich]") ? clean(el.innerHTML) : el.type === "checkbox" ? el.checked : el.value.trim();
+    });
+    return out;
+  }
+  const missing = (root) => [...root.querySelectorAll("[required]")].find((el) => !el.value.trim());
+
+  // Upload: resize in the browser so the prototype's storage holds it (the app uploads the original to Crystallize)
+  function readImage(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", .8));
+        };
+        img.onerror = reject;
+        img.src = r.result;
+      };
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+
+  // ---------- Views ----------
+  const V = {};
+  const head = (title, sub, actions = "") => `<div class="page-head"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div><div class="actions">${actions}</div></div>`;
+
+  V.overview = () => {
+    const hour = new Date().getHours();
+    const greet = hour < 10 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    const list = apps();
+    const fresh = list.filter((a) => a.status === "new");
+    const open = S.tenders.filter((x) => x.status !== "draft" && tenderOpen(x));
+    return `${head(`${greet}, ${sabrina.name.split(" ")[0]}`, "Here is what is happening on corebeverages.no.", `<a class="btn primary" href="#news/new">Write news</a><a class="btn" href="#tenders/new">New tender</a>`)}
+      <div class="stats">
+        <a class="stat" href="#applications"><b>${fresh.length}</b><span>New applications</span></a>
+        <a class="stat" href="#tenders"><b>${open.length}</b><span>Open tenders</span></a>
+        <a class="stat" href="#news"><b>${S.articles.filter((a) => a.status !== "draft").length}</b><span>Published news</span></a>
+        <a class="stat" href="#team"><b>${people().length}</b><span>People on the team page</span></a>
+      </div>
+      <div class="grid2">
+        <section class="panel"><h2>Latest applications</h2>
+          ${list.length ? `<div class="list">${list.slice(0, 5).map(appRow).join("")}</div>` : `<p class="hint">No applications yet. They arrive here when producers apply for a tender on the website.</p>`}
+          <a class="btn sm" href="#applications" style="justify-self:start">All applications</a></section>
+        <section class="panel"><h2>Tenders closing soon</h2>
+          ${open.length ? `<div class="list">${open.sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 5).map(tenderRow).join("")}</div>` : `<p class="hint">No open tenders.</p>`}
+          <a class="btn sm" href="#tenders" style="justify-self:start">All tenders</a></section>
+      </div>
+      <div class="note" style="margin-top:20px">In the finished app, <b>Publish</b> updates corebeverages.no within a minute, and Studio signs you in with your Core account. In this prototype, your changes are kept in this browser and shown on the <a href="index.html" target="_blank" rel="noopener">prototype website</a>.</div>`;
+  };
+
+  // News (article shape)
+  const newsRow = (a) => `<a class="row" href="#news/${esc(a.slug)}"><span class="rowx">${imgSrc(a.img) ? `<img class="thumb" src="${esc(imgSrc(a.img))}" alt="">` : `<span class="thumb"></span>`}<span><span class="t">${esc(a.title)}</span><br><span class="s">${esc(a.sub || "")}${a.date ? ` · ${fmtDate(a.date)}` : ""}</span></span></span><span class="r">${pill(a.status || "published")}</span></a>`;
+  V.news = () => `${head("News", "Articles on the News page and in “Latest articles” on the front page.", `<a class="btn primary" href="#news/new">Write news</a>`)}
+    ${map("/core/articles › article (title, subtitle, thumbnail, blocks › rich-text-module)")}
+    <div class="tools"><input type="search" placeholder="Search news" data-filter=".list .row"></div>
+    <div class="list">${S.articles.map(newsRow).join("") || `<p class="empty">No news yet.</p>`}</div>`;
+
+  const NEWS_FIELDS = [
+    { key: "title", label: "Headline", required: true, wide: true, map: "article › title" },
+    { key: "sub", label: "Subtitle", optional: true, wide: true, map: "article › subtitle" },
+    { key: "img", label: "Cover image", optional: true, type: "image", hint: "Shown on the news card and at the top of the article.", map: "article › thumbnail (and single-image-module)" },
+    { key: "body", label: "Text", type: "rich", map: "article › blocks › rich-text-module › text" },
+  ];
+  V.newsEdit = (slug) => {
+    const isNew = slug === "new";
+    const a = isNew ? { title: "", sub: "", img: null, blocks: [{ type: "richText", html: "" }], status: "draft" } : S.articles.find((x) => x.slug === slug);
+    if (!a) return notFound("news");
+    const ri = (a.blocks || []).findIndex((b) => b.type === "richText");
+    const body = ri >= 0 ? a.blocks[ri].html : "";
+    const other = (a.blocks || []).length - (ri >= 0 ? 1 : 0);
+    return `${head(isNew ? "Write news" : "Edit news", "", isNew ? "" : `<a class="btn" href="index.html#a.${esc(a.slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+      <div class="editor" data-editor="news" data-slug="${esc(isNew ? "" : a.slug)}">
+        <div class="form">${NEWS_FIELDS.map((f) => field(f, f.key === "img" ? imgSrc(a.img) : f.key === "body" ? body : a[f.key])).join("")}
+          ${other > 0 ? `<p class="hint wide" style="grid-column:1/-1">This article also has ${other} other block${other > 1 ? "s" : ""} (images, quotes…) that are kept as they are.</p>` : ""}</div>
+        <aside class="side-panel"><div class="panel"><div class="meta-list"><div><span>Status</span>${pill(a.status || "published")}</div><div><span>Published</span><span>${fmtDate(a.date)}</span></div><div><span>Address</span><span>/articles/${esc(a.slug || "…")}</span></div></div>
+          <button class="btn primary" data-save="publish">${a.status === "draft" || isNew ? "Publish" : "Update"}</button>
+          <button class="btn" data-save="draft">${a.status === "draft" || isNew ? "Save draft" : "Unpublish (draft)"}</button>
+          ${isNew ? "" : `<button class="btn danger" data-delete>Delete</button>`}</div>
+          <div class="note">Write for the trade: bars, restaurants, producers and Vinmonopolet. Norwegian law does not allow alcohol advertising to consumers.</div></aside>
+      </div>`;
+  };
+
+  // Tenders (proposed shape)
+  const tenderStatus = (x) => x.status === "draft" ? "draft" : tenderOpen(x) ? "open" : "closed";
+  const tenderRow = (x) => `<a class="row" href="#tenders/${esc(x.slug)}"><span><span class="t">${esc(x.title)}</span><br><span class="s">${esc(x.ref)} · ${esc(x.category)} · deadline ${fmtDate(x.deadline)}</span></span><span class="r"><span class="s">${apps().filter((a) => a.tender === x.slug).length} applications</span>${pill(tenderStatus(x))}</span></a>`;
+  V.tenders = () => `${head("Tenders", "Vinmonopolet tenders that producers can apply for on the website.", `<a class="btn primary" href="#tenders/new">New tender</a>`)}
+    ${map("/core/tenders › tender — NEW shapes (see core/DESIGN.md)")}
+    <div class="panel" style="margin-bottom:16px" data-editor="tender-settings"><h2>Settings</h2>
+      <div class="form" style="border:0;padding:0;background:none">${field({ key: "notify", label: "Applications are emailed to", type: "email", required: true, map: "tenders › notifyEmail (NEW)" }, S.notify)}
+      ${field({ key: "lead", label: "Page headline", map: "tenders › introModule › intro" }, S.tendersIntro.lead)}
+      ${field({ key: "body", label: "Page introduction", type: "textarea", map: "tenders › introModule › body" }, (S.tendersIntro.body || []).join("\n\n"))}</div>
+      <button class="btn dark" data-save-settings style="justify-self:start">Save settings</button></div>
+    <div class="list">${S.tenders.slice().sort((a, b) => a.deadline.localeCompare(b.deadline)).map(tenderRow).join("") || `<p class="empty">No tenders yet.</p>`}</div>`;
+
+  const CATEGORIES = ["White wine", "Red wine", "Rosé wine", "Sparkling wine", "Fortified wine", "Alcohol-free", "Spirits", "Other"];
+  const TENDER_FIELDS = [
+    { key: "title", label: "Wine / tender title", required: true, wide: true, map: "tender › title" },
+    { key: "ref", label: "Vinmonopolet reference", required: true, map: "tender › reference" },
+    { key: "category", label: "Category", type: "select", options: CATEGORIES, map: "tender › category" },
+    { key: "country", label: "Country", required: true, map: "tender › country" },
+    { key: "region", label: "Region / appellation", required: true, map: "tender › region" },
+    { key: "vintage", label: "Required vintage", optional: true, hint: "Leave empty if not specified.", map: "tender › vintage" },
+    { key: "maxSugar", label: "Maximum sugar (g/l)", optional: true, type: "number", step: "0.1", map: "tender › maxSugar" },
+    { key: "deadline", label: "Core application deadline", type: "date", required: true, map: "tender › deadline" },
+    { key: "deadlineLabel", label: "Deadline label", type: "select", options: ["Core deadline", "Sample deadline", "Offer deadline"], map: "tender › deadlineLabel" },
+    { key: "requirements", label: "Requirements", type: "rich", map: "tender › requirements" },
+    { key: "documents", label: "Required documents", optional: true, type: "rich", map: "tender › documents" },
+    { key: "rules", label: "Evaluation and offer rules", optional: true, type: "rich", map: "tender › rules" },
+    { key: "sample", label: "Mark as sample tender (for testing)", type: "check", map: "tender › isSample" },
+  ];
+  V.tenderEdit = (slug) => {
+    const isNew = slug === "new";
+    const x = isNew ? { title: "", ref: "", category: "White wine", country: "", region: "", vintage: "", maxSugar: "", deadline: "", deadlineLabel: "Core deadline", requirements: "", documents: "", rules: "", status: "draft" } : S.tenders.find((y) => y.slug === slug);
+    if (!x) return notFound("tenders");
+    const n = apps().filter((a) => a.tender === x.slug).length;
+    return `${head(isNew ? "New tender" : x.title, isNew ? "Copy the details from Vinmonopolet’s tender (anbud). Producers see this on the Tenders page." : "", isNew ? "" : `<a class="btn" href="index.html#t.${esc(x.slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+      <div class="editor" data-editor="tender" data-slug="${esc(isNew ? "" : x.slug)}">
+        <div class="form">${TENDER_FIELDS.map((f) => field(f, x[f.key])).join("")}</div>
+        <aside class="side-panel"><div class="panel"><div class="meta-list"><div><span>Status</span>${pill(tenderStatus(x))}</div><div><span>Deadline</span><span>${fmtDate(x.deadline)}</span></div><div><span>Applications</span><span>${n ? `<a href="#applications?tender=${esc(x.slug)}">${n}</a>` : 0}</span></div></div>
+          <button class="btn primary" data-save="publish">${x.status === "draft" || isNew ? "Publish" : "Update"}</button>
+          <button class="btn" data-save="draft">${x.status === "draft" || isNew ? "Save draft" : "Unpublish (draft)"}</button>
+          ${isNew ? "" : `<button class="btn danger" data-delete>Delete</button>`}</div>
+          <div class="note">The tender closes by itself after the deadline: the form is replaced by “This tender is closed”.</div></aside>
+      </div>`;
+  };
+
+  // Applications (from the tender form)
+  const appRow = (a) => `<a class="row" href="#applications/${esc(a.id)}"><span><span class="t">${esc(a.producer)} — ${esc(a.wine)}</span><br><span class="s">${esc(a.ref)} ${esc(a.title)} · ${fmtTime(a.at)}</span></span><span class="r"><span class="s">EUR ${esc(a.price)} · ${esc(a.quantity)} btl</span>${pill(a.status)}</span></a>`;
+  V.applications = (q) => {
+    const tender = new URLSearchParams(q || "").get("tender") || "";
+    const list = apps().filter((a) => !tender || a.tender === tender);
+    return `${head("Applications", "Offers from producers, sent from the tender pages. Each one is also emailed to " + (S.notify || "Core") + ".", `<button class="btn" data-export ${list.length ? "" : "disabled"}>Export CSV</button>`)}
+      ${map("NEW: tender applications (server action → email; optional list in the app’s database)")}
+      <div class="tools"><select data-app-filter><option value="">All tenders</option>${S.tenders.map((x) => `<option value="${esc(x.slug)}" ${x.slug === tender ? "selected" : ""}>${esc(x.ref)} ${esc(x.title)}</option>`).join("")}</select></div>
+      <div class="list">${list.map(appRow).join("") || `<p class="empty">No applications yet. Try it: open a tender on the <a href="index.html#tenders" target="_blank" rel="noopener">website</a> and send the form.</p>`}</div>`;
+  };
+  V.applicationView = (id) => {
+    const a = apps().find((x) => x.id === id);
+    if (!a) return notFound("applications");
+    if (a.status === "new") { const l = apps(); l.find((x) => x.id === id).status = "read"; saveApps(l); a.status = "read"; }
+    const rows = [["Tender", `${a.ref} ${a.title}`], ["Received", fmtTime(a.at)], ["Producer / winery", a.producer], ["Contact person", a.contact], ["Email", a.email], ["Phone", a.phone], ["Wine", a.wine], ["Country", a.country], ["Region", a.region], ["Vintage", a.vintage], ["Sugar", a.sugar && a.sugar + " g/l"], ["Ex-cellar price", a.price && "EUR " + a.price + " per bottle"], ["Available bottles", a.quantity], ["Attachments", (a.files || []).join(", ")], ["Notes", a.notes]].filter(([, v]) => v);
+    return `${head(`${a.producer} — ${a.wine}`, "", `<a class="btn primary" href="mailto:${esc(a.email)}?subject=${encodeURIComponent(`Your offer for ${a.ref} ${a.title}`)}">Reply by email</a>`)}
+      <div class="editor"><div class="panel app-detail"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+      <aside class="side-panel"><div class="panel"><span class="lbl" style="font-weight:600">Status</span>
+        ${["read", "shortlisted", "declined", "handled"].map((s) => `<label class="check"><input type="radio" name="st" value="${s}" ${a.status === s ? "checked" : ""} data-app-status="${esc(a.id)}"> ${pill(s)}</label>`).join("")}
+        <button class="btn danger" data-app-delete="${esc(a.id)}">Delete</button></div></aside></div>`;
+  };
+
+  // Team (team-members › employee) and the main contacts (contact › employeeList)
+  const mainNames = () => (S.contactGroups[0]?.names || []);
+  V.team = () => `${head("Team", "The team page, and the main contacts on the front page and contact page.", `<a class="btn primary" href="#team/new">Add person</a>`)}
+    ${map("/core/team › employee (picture, name, roles › position, email, phone, bio); order = order in the folder")}
+    <div class="list">${people().map((p, i) => `<div class="row"><a class="rowx" href="#team/${i}" style="text-decoration:none">${p.photo ? `<img class="thumb" src="${esc(p.photo)}" alt="" style="width:42px;object-position:top">` : `<span class="thumb" style="width:42px"></span>`}<span><span class="t">${esc(p.name)}</span><br><span class="s">${esc(p.role)}${mainNames().includes(p.name) ? " · main contact" : ""}</span></span></a>
+      <span class="r"><button class="btn sm" data-move="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button class="btn sm" data-move="${i}" data-dir="1" ${i === people().length - 1 ? "disabled" : ""} aria-label="Move down">↓</button><a class="btn sm" href="#team/${i}">Edit</a></span></div>`).join("")}</div>`;
+  const TEAM_FIELDS = [
+    { key: "name", label: "Name", required: true, map: "employee › name" },
+    { key: "role", label: "Title", required: true, map: "employee › roles › position" },
+    { key: "email", label: "Email", type: "email", required: true, map: "employee › email" },
+    { key: "phone", label: "Phone", optional: true, map: "employee › phone" },
+    { key: "photo", label: "Portrait", type: "image", hint: "Square or portrait photo; the face is kept at the top.", map: "employee › picture" },
+    { key: "bio", label: "About (one paragraph per line break)", optional: true, type: "textarea", map: "employee › bio" },
+    { key: "main", label: "Main contact (shown first on the front page and contact page)", type: "check", map: "contact › employeeList / front page employees block" },
+  ];
+  V.teamEdit = (idx) => {
+    const isNew = idx === "new";
+    const p = isNew ? { name: "", role: "", email: "", phone: "", photo: "", bio: [] } : people()[+idx];
+    if (!p) return notFound("team");
+    return `${head(isNew ? "Add person" : p.name)}
+      <div class="editor" data-editor="team" data-idx="${isNew ? "" : idx}"><div class="form">${TEAM_FIELDS.map((f) => field(f, f.key === "bio" ? (p.bio || []).join("\n\n") : f.key === "main" ? mainNames().includes(p.name) : p[f.key])).join("")}</div>
+      <aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">${isNew ? "Add to team" : "Update"}</button>${isNew ? "" : `<button class="btn danger" data-delete>Remove from team</button>`}</div></aside></div>`;
+  };
+
+  // Contact page (contact shape)
+  V.contact = () => `${head("Contact page", "", `<a class="btn" href="index.html#contact" target="_blank" rel="noopener">View on site ↗</a>`)}
+    ${map("/core/contact › intro-module (label, intro, body) + employee-list (employee-contact)")}
+    <div class="editor" data-editor="contact"><div class="form">
+      ${field({ key: "label", label: "Label", map: "intro-module › label" }, S.contact.label)}
+      ${field({ key: "lead", label: "Headline", type: "textarea", map: "intro-module › intro" }, S.contact.lead)}
+      ${field({ key: "body", label: "Text (one paragraph per line break)", type: "textarea", map: "intro-module › body" }, (S.contact.body || []).join("\n\n"))}
+      <div class="f wide"><span class="lbl">Who is shown</span>${fmap("employee-list › employee-contact")}<span class="hint">Main contacts are set on each person in Team. Everyone else is listed under “${esc(S.contactGroups[1]?.label || "Sales team")}”.</span></div>
+    </div><aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">Update</button></div></aside></div>`;
+
+  // Front page (domain › blocks)
+  const BLOCK_NAMES = { banner: "Banner", bannerGallery: "Banner gallery", intro: "Intro", paragraphs: "Paragraphs", richText: "Text / quote", producerList: "Producer list", employees: "People", latestArticles: "Latest news", newsletter: "Newsletter", groupImage: "Images", singleImage: "Image" };
+  const blockFields = (b) => ({
+    banner: [{ key: "title", label: "Headline", wide: true }, { key: "intro", label: "Text under the headline", type: "textarea" }],
+    intro: [{ key: "label", label: "Label" }, { key: "lead", label: "Headline", type: "textarea" }, { key: "body", label: "Text (one paragraph per line break)", type: "textarea" }],
+    richText: [{ key: "html", label: "Text", type: "rich" }],
+    employees: [{ key: "label", label: "Label" }],
+    latestArticles: [{ key: "label", label: "Label" }],
+    newsletter: [{ key: "title", label: "Headline", wide: true }, { key: "done", label: "Thank-you message", wide: true }],
+    producerList: [{ key: "link", label: "Link text" }],
+  })[b.type] || [];
+  V.front = () => `${head("Front page", "Edit the texts of each section and change their order.", `<a class="btn" href="index.html#home" target="_blank" rel="noopener">View on site ↗</a><button class="btn primary" data-save-front>Update front page</button>`)}
+    ${map("/core (domain) › blocks: banner-fullscreen, intro-module, paragraph-collection, rich-text-module, producer-list, employees, latest-articles, newsletter")}
+    <div class="blocks-ed" data-editor="front">${S.home.map((b, i) => {
+      const fs = blockFields(b);
+      const val = (k) => k === "body" ? (b.body || []).join("\n\n") : k === "title" ? String(b.title || "").replace(/<br\s*\/?>/g, " ") : b[k];
+      return `<section class="block-card" data-block="${i}"><header><b>${esc(BLOCK_NAMES[b.type] || b.type)}${b.label ? ` · ${esc(b.label)}` : ""}</b><span class="actions"><button class="btn sm" data-bmove="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button class="btn sm" data-bmove="${i}" data-dir="1" ${i === S.home.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button></span></header>
+        ${fs.length ? `<div class="form">${fs.map((f) => field({ ...f, key: f.key }, val(f.key))).join("")}</div>`
+          : b.type === "paragraphs" ? `<div class="form">${b.rows.map((r, ri) => field({ key: `row${ri}-heading`, label: `${r.title}: heading` }, r.heading) + field({ key: `row${ri}-body`, label: `${r.title}: text`, type: "textarea" }, r.body)).join("")}</div>`
+          : `<p class="ro">This section is filled automatically (${esc(b.type)}).</p>`}</section>`;
+    }).join("")}</div>`;
+
+  // Menu & links (layout › header, footer)
+  const PAGES = () => [["Home", "#home"], ["Producers", "#producers"], ["Our selection", "#products"], ["Tenders", "#tenders"], ["News", "#articles"], ["Our team", "#team"], ["Contact", "#contact"], ...S.articles.filter((a) => a.status !== "draft").map((a) => [`News: ${a.title}`, `#a.${a.slug}`]), ...S.tenders.filter((x) => x.status !== "draft").map((x) => [`Tender: ${x.title}`, `#t.${x.slug}`])];
+  const linkRows = (name, list) => `<div class="linkrows" data-links="${name}">${list.map(([label, href], i) => `<div class="linkrow"><input type="text" value="${esc(label)}" aria-label="Link text" data-l="label"><select data-l="href" aria-label="Goes to">${PAGES().map(([t, h]) => `<option value="${esc(h)}" ${h === href ? "selected" : ""}>${esc(t)}</option>`).join("")}${PAGES().some(([, h]) => h === href) ? "" : `<option value="${esc(href)}" selected>${esc(href)}</option>`}</select>
+      <span class="ctl"><button class="btn sm" data-lmove="${name}:${i}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button class="btn sm" data-lmove="${name}:${i}" data-dir="1" ${i === list.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button><button class="btn sm danger" data-lremove="${name}:${i}" aria-label="Remove">×</button></span></div>`).join("")}
+    <button class="btn sm" data-ladd="${name}" style="justify-self:start">+ Add link</button></div>`;
+  V.navigation = () => `${head("Menu & links", "The links in the header, the menu and the footer.", `<button class="btn primary" data-save-nav>Update links</button>`)}
+    ${map("/core/layout › header (header-links, menu-links) and footer (footer-links)")}
+    <div class="grid2">
+      <section class="panel"><h2>Header</h2><p class="hint">Shown next to MENU at the top of every page. Keep it to three or four.</p>${linkRows("nav", S.nav.map(([l, h]) => [l, h]))}</section>
+      <section class="panel"><h2>Menu</h2><p class="hint">The full-screen menu behind MENU.</p>${linkRows("menu", S.menu)}</section>
+      <section class="panel"><h2>Footer</h2>${linkRows("footerLinks", S.footerLinks)}</section>
+      <section class="panel"><h2>Tip</h2><p>To add the tender page to the menu, add a link to <b>Tenders</b>, for example “Vinmonopolet tender submission”.</p><button class="btn sm" data-quick-tender style="justify-self:start">Add “Vinmonopolet tender submission” to the header and menu</button></section>
+    </div>`;
+
+  // Producers (bbg/producers, editor-owned fields only)
+  V.producers = () => `${head("Producers", "The producers shown on corebeverages.no.")}
+    ${map("/bbg/producers › producer, published to Core (publish-in-domains). Editor fields: hero, intro, story, attributes; title and country come from D365")}
+    <div class="tools"><input type="search" placeholder="Search producers" data-filter=".list .row"></div>
+    <div class="list">${BASE.producers.map((p) => `<a class="row" href="#producers/${esc(p.slug)}"><span class="rowx">${p.photo ? `<img class="thumb" src="${esc((S.producers[p.slug] || {}).photo || p.photo)}" alt="">` : `<span class="thumb"></span>`}<span><span class="t">${esc(p.name)}</span><br><span class="s">${esc(p.country)} · ${esc(p.district || p.base || "")}</span></span></span><span class="r">${S.producers[p.slug] ? pill("draft").replace("Draft", "Edited") : ""}</span></a>`).join("")}</div>`;
+  V.producerEdit = (slug) => {
+    const p0 = BASE.producers.find((p) => p.slug === slug);
+    if (!p0) return notFound("producers");
+    const p = { ...p0, ...(S.producers[slug] || {}) };
+    return `${head(p.name, "", `<a class="btn" href="index.html#pr.${esc(slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+      <div class="editor" data-editor="producer" data-slug="${esc(slug)}"><div class="form">
+        ${field({ key: "name", label: "Name", type: "locked", map: "producer › title (D365)" }, p.name)}
+        ${field({ key: "country", label: "Country", type: "locked", map: "producer › country (D365)" }, p.country)}
+        ${field({ key: "photo", label: "Hero image", type: "image", map: "producer › hero" }, p.photo)}
+        ${field({ key: "intro", label: "Introduction", type: "textarea", map: "producer › intro" }, p.intro)}
+      </div><aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">Update</button>${S.producers[slug] ? `<button class="btn" data-revert>Undo my changes</button>` : ""}</div>
+      <div class="note">Producers are shared by all Belmonte sites. A change here shows on every site the producer is published to.</div></aside></div>`;
+  };
+
+  // Products (default-product: only the fields the ERP does not own)
+  V.products = () => `${head("Products", "Product data (name, price, alcohol, volume, Vinmonopolet number) comes from the ERP. You can add the descriptions.")}
+    ${map("/bbg/producers/<producer>/<product> › default-product. Editable: short-description, food-pairing, taste-profile, images; the rest is written by D365")}
+    <div class="tools"><input type="search" placeholder="Search products" data-filter=".list .row"></div>
+    <div class="list">${BASE.wines.map((w) => `<a class="row" href="#products/${esc(w.slug)}"><span class="rowx">${w.vmPhoto ? `<img class="thumb" style="object-fit:contain;background:#fff" src="https://bilder.vinmonopolet.no/cache/300x300-0/${esc(w.vmPhoto)}-1.jpg" alt="">` : `<span class="thumb"></span>`}<span><span class="t">${esc(w.name)}</span><br><span class="s">${esc(w.type)} · ${esc((BASE.producers.find((p) => p.slug === w.producer) || {}).name || "")}</span></span></span><span class="r">${S.wines[w.slug] ? pill("draft").replace("Draft", "Edited") : ""}</span></a>`).join("")}</div>`;
+  V.productEdit = (slug) => {
+    const w0 = BASE.wines.find((w) => w.slug === slug);
+    if (!w0) return notFound("products");
+    const w = { ...w0, ...(S.wines[slug] || {}) };
+    return `${head(w.name, "", `<a class="btn" href="index.html#p.${esc(slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+      <div class="editor" data-editor="product" data-slug="${esc(slug)}"><div class="form">
+        ${field({ key: "name", label: "Name", type: "locked", map: "title (D365)" }, w.name)}
+        ${field({ key: "price", label: "Price at Vinmonopolet", type: "locked", map: "price-register (D365)" }, "Kr " + w.price)}
+        ${field({ key: "alc", label: "Alcohol", type: "locked", map: "alcohol-content (D365)" }, w.alc)}
+        ${field({ key: "vm", label: "Vinmonopolet number", type: "locked", map: "vinmonopolet-id (D365)" }, w.vm)}
+        ${field({ key: "char", label: "Characteristics (short description)", type: "textarea", map: "short-description" }, w.char)}
+        ${field({ key: "pairing", label: "Serving / food pairing (comma separated)", map: "food-pairing", wide: true }, (w.pairing || []).join(", "))}
+      </div><aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">Update</button>${S.wines[slug] ? `<button class="btn" data-revert>Undo my changes</button>` : ""}</div></aside></div>`;
+  };
+
+  const notFound = (back) => `${head("Not found")}<a class="btn" href="#${back}">Back</a>`;
+
+  // ---------- Router ----------
+  const TITLES = { overview: "Overview", news: "News", tenders: "Tenders", applications: "Applications", team: "Team", contact: "Contact page", front: "Front page", navigation: "Menu & links", producers: "Producers", products: "Products" };
+  function render() {
+    const [path, q] = (location.hash.replace(/^#/, "") || "overview").split("?");
+    const [sec, id] = path.split("/");
+    const page = $("[data-page]");
+    const views = { news: V.newsEdit, tenders: V.tenderEdit, applications: V.applicationView, team: V.teamEdit, producers: V.producerEdit, products: V.productEdit };
+    const html = id && views[sec] ? views[sec](decodeURIComponent(id)) : V[sec] ? V[sec](q) : V.overview();
+    page.innerHTML = html;
+    document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (V[sec] ? sec : "overview")));
+    $("[data-crumbs]").innerHTML = `<a href="#overview">Studio</a>${sec && sec !== "overview" ? ` / <a href="#${sec}">${esc(TITLES[sec] || sec)}</a>` : ""}${id ? ` / ${esc(id === "new" ? "New" : "Edit")}` : ""}`;
+    const n = apps().filter((a) => a.status === "new").length;
+    $("[data-count-new]").textContent = n || "";
+    $("[data-count-new]").hidden = !n;
+    window.scrollTo(0, 0);
+  }
+  $("[data-who]").innerHTML = `${sabrina.photo ? `<img src="${esc(sabrina.photo)}" alt="">` : ""}<span>${esc(sabrina.name)}<br><span class="crumbs">${esc(sabrina.role || "")}</span></span>`;
+  try { if (localStorage.getItem("core-studio-map") === "1") { document.body.classList.add("show-map"); $("[data-toggle-map]").checked = true; } } catch (e) { /* storage unavailable */ }
+
+  // ---------- Saving ----------
+  const paras = (s) => String(s || "").split(/\n\s*\n|\n/).map((x) => x.trim()).filter(Boolean);
+  const uniqueSlug = (base, list, self) => { let s = slugify(base), n = 2; while (list.some((x) => x.slug === s && x !== self)) s = `${slugify(base)}-${n++}`; return s; };
+  const routeFor = (href) => ({ "#home": "home", "#producers": "producer", "#products": "product", "#articles": "article", "#tenders": "tender", "#team": "team", "#contact": "contact" })[href] || href.replace(/^#([a-z]+).*/, "$1");
+
+  function saveEditor(kind, ed, mode) {
+    const v = values(ed);
+    const bad = missing(ed);
+    if (bad) { bad.focus(); toast("Fill in the required fields first."); return; }
+    if (kind === "news") {
+      const slug = ed.dataset.slug;
+      let a = slug ? S.articles.find((x) => x.slug === slug) : null;
+      if (!a) { a = { blocks: [] }; S.articles.unshift(a); }
+      a.title = v.title; a.sub = v.sub;
+      // Uploaded or kept photo; otherwise keep an existing illustration, or use one so the card is not empty
+      a.img = v.img ? { photo: v.img } : a.img && !a.img.photo ? a.img : { scene: "graphite", seed: 4 };
+      const ri = a.blocks.findIndex((b) => b.type === "richText");
+      if (ri >= 0) a.blocks[ri].html = v.body; else a.blocks.push({ type: "richText", html: v.body });
+      a.slug = a.slug || uniqueSlug(v.title, S.articles, a);
+      a.status = mode === "publish" ? "published" : "draft";
+      if (mode === "publish" && !a.date) a.date = today();
+      if (save(mode === "publish" ? "Published." : "Saved as draft.", mode === "publish" ? `index.html#a.${a.slug}` : "")) location.hash = `#news/${a.slug}`;
+    }
+    if (kind === "tender") {
+      const slug = ed.dataset.slug;
+      let x = slug ? S.tenders.find((y) => y.slug === slug) : null;
+      if (!x) { x = {}; S.tenders.push(x); }
+      Object.assign(x, v, { maxSugar: v.maxSugar || "" });
+      x.slug = x.slug || uniqueSlug(v.title, S.tenders, x);
+      x.status = mode === "publish" ? "published" : "draft";
+      if (save(mode === "publish" ? "Tender published." : "Saved as draft.", mode === "publish" ? `index.html#t.${x.slug}` : "")) location.hash = `#tenders/${x.slug}`;
+    }
+    if (kind === "team") {
+      const idx = ed.dataset.idx;
+      const list = people();
+      const p = idx === "" ? {} : list[+idx];
+      const oldName = p.name;
+      Object.assign(p, { name: v.name, role: v.role, email: v.email, phone: v.phone, photo: v.img || v.photo || "", bio: paras(v.bio) });
+      if (idx === "") list.push(p);
+      S.team = { lead: list[0], members: list.slice(1) };
+      if (S.contactGroups.length) {
+        S.contactGroups.forEach((g) => { g.names = g.names.filter((n) => n !== oldName && n !== p.name); });
+        (v.main ? S.contactGroups[0] : S.contactGroups[1] || S.contactGroups[0]).names.push(p.name);
+      }
+      if (save(idx === "" ? "Added to the team." : "Updated.", "index.html#team")) location.hash = "#team";
+    }
+    if (kind === "contact") {
+      Object.assign(S.contact, { label: v.label, lead: v.lead, body: paras(v.body) });
+      save("Contact page updated.", "index.html#contact");
+    }
+    if (kind === "producer") {
+      S.producers[ed.dataset.slug] = { intro: v.intro, ...(v.photo ? { photo: v.photo } : {}) };
+      if (save("Producer updated.", `index.html#pr.${ed.dataset.slug}`)) render();
+    }
+    if (kind === "product") {
+      S.wines[ed.dataset.slug] = { char: v.char, pairing: v.pairing.split(",").map((s) => s.trim()).filter(Boolean) };
+      if (save("Product updated.", `index.html#p.${ed.dataset.slug}`)) render();
+    }
+  }
+
+  // ---------- Events ----------
+  window.addEventListener("hashchange", render);
+  document.addEventListener("click", async (e) => {
+    const t = e.target.closest("button, a[data-reset]");
+    if (!t) return;
+    const ed = t.closest("[data-editor]");
+    if (t.dataset.cmd) {
+      e.preventDefault();
+      const edArea = t.closest(".rte").querySelector(".ed");
+      edArea.focus();
+      if (t.dataset.cmd === "createLink") { const url = prompt("Link address (https://…)"); if (url && /^(https?:|mailto:|#)/i.test(url)) document.execCommand("createLink", false, url); return; }
+      document.execCommand(t.dataset.cmd, false, t.dataset.arg ? `<${t.dataset.arg}>` : null);
+      return;
+    }
+    if (t.dataset.save && ed) return saveEditor(ed.dataset.editor, ed, t.dataset.save);
+    if (t.matches("[data-delete]") && ed) {
+      if (!confirm("Delete this for good?")) return;
+      const k = ed.dataset.editor;
+      if (k === "news") { S.articles = S.articles.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#news"; }
+      if (k === "tender") { S.tenders = S.tenders.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#tenders"; }
+      if (k === "team") { const list = people(); const [p] = list.splice(+ed.dataset.idx, 1); S.team = { lead: list[0], members: list.slice(1) }; S.contactGroups.forEach((g) => (g.names = g.names.filter((n) => n !== p.name))); save("Removed from the team."); location.hash = "#team"; }
+      return;
+    }
+    if (t.matches("[data-revert]") && ed) { delete (ed.dataset.editor === "producer" ? S.producers : S.wines)[ed.dataset.slug]; save("Changes undone."); render(); return; }
+    if (t.matches("[data-save-settings]")) {
+      const v = values(t.closest("[data-editor]"));
+      if (!/^\S+@\S+\.\S+$/.test(v.notify)) { toast("Enter a valid email address."); return; }
+      S.notify = v.notify; S.tendersIntro = { ...S.tendersIntro, lead: v.lead, body: paras(v.body) };
+      save("Settings saved.", "index.html#tenders");
+      return;
+    }
+    if (t.matches("[data-move]")) {
+      const list = people(), i = +t.dataset.move, j = i + +t.dataset.dir;
+      [list[i], list[j]] = [list[j], list[i]];
+      S.team = { lead: list[0], members: list.slice(1) };
+      save("Order updated."); render();
+      return;
+    }
+    if (t.matches("[data-bmove]")) {
+      const i = +t.dataset.bmove, j = i + +t.dataset.dir;
+      collectFront();
+      [S.home[i], S.home[j]] = [S.home[j], S.home[i]];
+      render();
+      toast("Moved. Remember to update the front page.");
+      return;
+    }
+    if (t.matches("[data-save-front]")) { collectFront(); save("Front page updated.", "index.html#home"); return; }
+    if (t.matches("[data-lmove],[data-lremove],[data-ladd]")) {
+      collectNav();
+      const [name, i] = (t.dataset.lmove || t.dataset.lremove || t.dataset.ladd + ":").split(":");
+      const list = S[name];
+      if (t.dataset.lmove) { const j = +i + +t.dataset.dir; [list[i], list[j]] = [list[j], list[i]]; }
+      if (t.dataset.lremove) list.splice(+i, 1);
+      if (t.dataset.ladd) list.push(name === "nav" ? ["New link", "#home", "home"] : ["New link", "#home"]);
+      render();
+      return;
+    }
+    if (t.matches("[data-save-nav]")) { collectNav(); save("Links updated.", "index.html#home"); return; }
+    if (t.matches("[data-quick-tender]")) {
+      collectNav();
+      const label = "Vinmonopolet tender submission";
+      if (!S.nav.some(([, h]) => h === "#tenders")) S.nav.push([label, "#tenders", "tender"]);
+      else S.nav = S.nav.map((l) => l[1] === "#tenders" ? [label, "#tenders", "tender"] : l);
+      if (!S.menu.some(([, h]) => h === "#tenders")) S.menu.splice(Math.max(1, S.menu.length - 2), 0, [label, "#tenders"]);
+      else S.menu = S.menu.map((l) => l[1] === "#tenders" ? [label, "#tenders"] : l);
+      save("Added to the header and menu.", "index.html#tenders"); render();
+      return;
+    }
+    if (t.matches("[data-clear-img]")) { const box = t.closest(".f"); box.querySelector("input[type=hidden]").value = ""; box.querySelector(".img-field").innerHTML = `<span class="ph">No image</span><label class="btn sm">Upload image<input type="file" accept="image/*" data-upload="${t.dataset.clearImg}" hidden></label>`; return; }
+    if (t.matches("[data-export]")) {
+      const list = apps();
+      const cols = ["at", "ref", "title", "producer", "contact", "email", "phone", "wine", "country", "region", "vintage", "sugar", "price", "quantity", "notes", "status"];
+      const csv = [cols.join(";"), ...list.map((a) => cols.map((c) => `"${String(a[c] ?? "").replace(/"/g, '""')}"`).join(";"))].join("\n");
+      const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })), download: `core-tender-applications-${today()}.csv` });
+      link.click();
+      return;
+    }
+    if (t.matches("[data-app-delete]")) { if (!confirm("Delete this application?")) return; saveApps(apps().filter((a) => a.id !== t.dataset.appDelete)); toast("Deleted."); location.hash = "#applications"; return; }
+    if (t.matches("a[data-reset]")) {
+      e.preventDefault();
+      if (!confirm("Remove all changes and applications made in this browser, and go back to the prototype content?")) return;
+      try { localStorage.removeItem(KEY); localStorage.removeItem(APPS); } catch (err) { /* storage unavailable */ }
+      load(); toast("Prototype data reset."); location.hash = "#overview"; render();
+    }
+  });
+  document.addEventListener("change", async (e) => {
+    const t = e.target;
+    if (t.matches("[data-toggle-map]")) { document.body.classList.toggle("show-map", t.checked); try { localStorage.setItem("core-studio-map", t.checked ? "1" : "0"); } catch (err) { /* storage unavailable */ } }
+    if (t.matches("[data-upload]") && t.files[0]) {
+      try {
+        const url = await readImage(t.files[0]);
+        const box = t.closest(".f");
+        box.querySelector("input[type=hidden]").value = url;
+        box.querySelector(".img-field").innerHTML = `<img src="${url}" alt=""><label class="btn sm">Replace<input type="file" accept="image/*" data-upload="${t.dataset.upload}" hidden></label><button type="button" class="btn ghost sm" data-clear-img="${t.dataset.upload}">Remove</button>`;
+      } catch (err) { toast("Could not read that image."); }
+    }
+    if (t.matches("[data-app-status]")) { const l = apps(); l.find((a) => a.id === t.dataset.appStatus).status = t.value; saveApps(l); toast("Status updated."); }
+    if (t.matches("[data-app-filter]")) location.hash = t.value ? `#applications?tender=${t.value}` : "#applications";
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.matches("[data-filter]")) {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll(e.target.dataset.filter).forEach((r) => (r.hidden = q && !r.textContent.toLowerCase().includes(q)));
+    }
+  });
+
+  function collectFront() {
+    document.querySelectorAll("[data-block]").forEach((card) => {
+      const b = S.home[+card.dataset.block];
+      const v = values(card);
+      if (!b) return;
+      if (b.type === "banner") { b.title = v.title; b.intro = v.intro; }
+      if (b.type === "intro") { b.label = v.label; b.lead = v.lead; b.body = paras(v.body); delete b.leadHtml; }
+      if (b.type === "richText") b.html = v.html;
+      if (b.type === "employees" || b.type === "latestArticles") b.label = v.label;
+      if (b.type === "newsletter") { b.title = v.title; b.done = v.done; }
+      if (b.type === "producerList") b.link = v.link;
+      if (b.type === "paragraphs") b.rows.forEach((r, ri) => { r.heading = v[`row${ri}-heading`]; r.body = v[`row${ri}-body`]; });
+    });
+  }
+  function collectNav() {
+    document.querySelectorAll("[data-links]").forEach((box) => {
+      const name = box.dataset.links;
+      S[name] = [...box.querySelectorAll(".linkrow")].map((r) => {
+        const label = r.querySelector("[data-l=label]").value.trim() || "Link";
+        const href = r.querySelector("[data-l=href]").value;
+        return name === "nav" ? [label, href, routeFor(href)] : [label, href];
+      });
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

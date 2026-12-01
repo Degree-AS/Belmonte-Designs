@@ -151,3 +151,77 @@ Data and next steps:
 - **Team:** Stein-Erik Helverschou-Treverket (CEO) and Simon Pizzoni (Brand Director) added after Tor Arne and Sabrina
   on home (alternating rows), the team page and the contact page. Bios from the client; all four portraits from
   belmonte.vercel.app/team. The client wrote "Pizonni"; Belmonte's team page has "Pizzoni" (used).
+
+## Proposed 2026-12: Tenders (Sabrina's tender hub)
+
+Sabrina built a tender hub prototype with ChatGPT (core-wine-tender-hub, a `chatgpt.site` page) and asked for it as a
+tab on the Core site, with an email to Core when a producer applies and the tenders editable by Core. Her prototype
+keeps tenders and applications only in the visitor's browser and "applies" by opening an email draft, so it cannot be
+used as it is. The Core prototype now shows the full version, with her four sample tenders:
+
+- **Tenders tab** in the header, menu and footer (`#tenders`): intro, search, category filter, tender cards (category,
+  reference, title, region · country, vintage, deadline, status "Open" / "n days left" / "Closed"). Open tenders
+  first by deadline; closed ones after, dimmed.
+- **Tender page** (`#t.<slug>`): reference, title, key facts (vintage, max sugar, deadline, status), requirements,
+  required documents, evaluation rules, and the application form: producer, contact person, email, phone, wine,
+  country, region, vintage, sugar, ex-cellar price (EUR), available bottles, technical sheet upload, notes, consent.
+  After the deadline the form is replaced by "This tender is closed".
+- **On submit** the prototype shows the confirmation and, in a dashed prototype-only box, the email the app would
+  send (to Core, with a receipt copy to the producer).
+
+This is new structure, so it needs app and CMS work before it can go live (the dev view labels it "NEW"):
+
+- **Crystallize:** a `tenders` folder shape under `/core` (title, intro module, notify email) and a `tender` shape
+  (reference, title, category, country, region, vintage, max sugar, deadline, deadline label, requirements,
+  documents, rules as rich text). Core creates and edits tenders there and publishes them; tenders past their
+  deadline close automatically.
+- **App:** a tenders view and a tender view (styled per theme), and the application form: a server action that
+  validates, emails the application with the attachments to the tender's notify address and a receipt to the
+  producer, with spam protection (honeypot field, rate limit, Turnstile if needed). Needs an email sending service.
+- **Privacy:** applications hold personal data; the consent line should link to Core's privacy policy, and the app
+  should not store applications beyond the email unless Core wants an application list (could be added later).
+- Open questions for Core: who receives the email (one address, or per tender), whether applications should also be
+  listed somewhere for Core, and whether the tab should be in Norwegian or English.
+
+## Proposed 2026-12: Core Studio (a light content tool for Core)
+
+Sabrina wants to post news herself, update tenders and get applications, without working in the Crystallize
+backend. `studio.html` is a prototype of a small content tool in Core's own look, built on the content model that
+`/core` already uses in Crystallize (checked in the catalogue, 2026-12-01: layout, contact, team with 16 employees,
+9 articles, front page blocks; producers and products in `/bbg/producers`).
+
+| Studio screen | Crystallize source | What Core can do |
+|---|---|---|
+| Overview | — | New applications, open tenders, shortcuts |
+| News | `/core/articles › article` (title, subtitle, thumbnail, blocks › rich-text-module) | Write, publish, unpublish, delete |
+| Tenders | `/core/tenders › tender` (**new shapes**, see Tenders above) | Create, publish, close by deadline; notify address and page intro |
+| Applications | **new**: from the tender form | Read, set status, reply by email, export CSV |
+| Front page | `/core › blocks` | Edit texts of each section, change the order |
+| Team | `/core/team › employee` | Add, edit, remove, reorder; mark main contacts |
+| Contact page | `/core/contact` (intro-module, employee-list) | Edit texts |
+| Menu & links | `/core/layout` (header-links, menu-links, footer-links) | Add, rename, reorder links, e.g. "Vinmonopolet tender submission" |
+| Producers | `/bbg/producers › producer` | Hero image and intro (title and country from D365, locked) |
+| Products | `default-product` | Short description and food pairing (name, price, alcohol, Vinmonopolet number from D365, locked) |
+
+"Show Crystallize mapping" in the Studio sidebar shows the shape and component behind every screen and field.
+
+**In the prototype** edits are saved in the browser (localStorage) and `assets/cms-overrides.js` applies them to
+the prototype site in the same browser, so a published news item or tender appears on the site, and an application
+sent on the site appears in the Studio inbox. "Reset prototype data" clears it.
+
+**To build it in the app:**
+
+- A `/studio` route in the belmonte app, signed in (Core's Microsoft accounts or e-mail links), limited to the Core
+  domain.
+- Saving writes to Crystallize through the Core API: `updateComponent` per field (never `components` arrays, which
+  replace everything), images uploaded and registered first, then `publishItem`. Drafts stay unpublished.
+- ERP-owned fields stay read-only (D365 overwrites them). Producers are shared by all sites; Studio edits only the
+  editor-owned fields.
+- Tenders and applications need the new shapes and the form endpoint described under Tenders.
+- Rough size: the tenders feature plus Studio is a few weeks of development, not days; Studio can start with News and
+  Tenders (what Sabrina asked for) and grow.
+
+Sabrina's requests that this covers (emails, Nov–Dec 2026): post news herself; a menu tab "Vinmonopoly Tender
+Submission" (Studio → Menu & links adds it as "Vinmonopolet tender submission"); a tender page where producers apply
+and Core gets an email; updating tenders when Vinmonopolet publishes them. Still open: access to the domain
+corebeverages.no, which she asked about.

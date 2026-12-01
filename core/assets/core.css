@@ -593,3 +593,65 @@ h1, h2, h3, h4, h5 { font-weight: 500; font-stretch: var(--stretch); letter-spac
 
 /* SingleProducer — no hover image (client 2026-11-04, as provenance) */
 .producer-row .float { display: none; }
+
+/* Tenders — proposed (Sabrina, 2026-12): new views in the app. Tender list as framed Chalk cards (as ProductTile),
+   tender page with the requirements left and the application form right; Amber call to action */
+.intro-module.tenders-intro { padding-block: clamp(56px, 7vw, 104px) clamp(32px, 4vw, 48px); }
+.tenders-controls { padding-top: 8px; }
+.tender-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 1.6vw, 24px); padding-bottom: var(--gap); }
+@media (max-width: 1000px) { .tender-list { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .tender-list { grid-template-columns: 1fr; } }
+.tender-tile { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 24px 24px; background: var(--ivory); border: 1px solid var(--line-strong); text-decoration: none; transition: background .3s ease, color .3s ease; }
+.tender-tile:hover { background: var(--bottle); color: var(--greige); }
+.tender-tile:hover .tt-origin, .tender-tile:hover .tt-ref, .tender-tile:hover dt { color: rgba(224, 225, 216, .75); }
+.tender-tile.closed { opacity: .55; }
+.tt-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tt-cat { padding: 5px 8px; background: var(--amber); color: var(--ink); font-size: 11px; font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; }
+.tt-status { font-size: 12px; font-weight: 600; }
+.tt-ref { margin-top: 10px; font-family: var(--serif); font-stretch: var(--stretch); font-size: 12px; font-weight: 600; letter-spacing: var(--label-tracking); text-transform: uppercase; color: var(--muted); }
+.tender-tile h2 { font-size: var(--h3); font-weight: 500; font-stretch: var(--stretch); }
+.tt-origin { font-size: 14px; color: var(--muted); }
+.tender-tile dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.tender-tile:hover dl { border-top-color: var(--line-light); }
+.tender-tile dt { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.tender-tile dd { margin: 2px 0 0; font-weight: 600; }
+.tender-tile .tlink { margin-top: auto; }
+.tender-tile dl + .tlink { margin-top: 14px; }
+
+.tender-head { display: grid; justify-items: start; gap: 14px; padding-block: clamp(40px, 5vw, 72px) clamp(28px, 3vw, 44px); }
+.tender-head .tlink.back { flex-direction: row-reverse; }
+.tender-head .tlink.back svg { transform: rotate(180deg); }
+.tender-head .tlink.back:hover svg { transform: rotate(180deg) translateX(4px); }
+.tender-head .tt-ref { margin-top: 18px; }
+.tender-head h1 { font-size: var(--h1); }
+.tender-body { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(32px, 5vw, 72px); align-items: start; padding-bottom: var(--gap); }
+@media (max-width: 960px) { .tender-body { grid-template-columns: 1fr; } }
+.tender-info { display: grid; gap: 40px; min-width: 0; }
+.tender-info .counters dd, .tender-info .counters dd.text { font-size: var(--large); line-height: 1.2; }
+.tender-text h2 { font-size: var(--h3); font-weight: 500; font-stretch: var(--stretch); margin: 32px 0 12px; }
+.tender-text h2:first-child { margin-top: 0; }
+.tender-text .rich { display: grid; gap: 12px; max-width: 64ch; font-size: 17px; }
+.tender-apply { position: sticky; top: 24px; display: grid; gap: 12px; padding: clamp(22px, 2.6vw, 36px); background: var(--ivory); border: 1px solid var(--line-strong); }
+.tender-apply > h2 { font-size: var(--h3); font-weight: 500; font-stretch: var(--stretch); }
+.tender-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 10px; }
+.tf { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
+.tf.wide, .tf-check, .tender-submit { grid-column: 1 / -1; }
+.tf em { font-style: normal; font-weight: 400; color: var(--muted); }
+.tf input, .tf textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 0; background: #FFFFFF; color: var(--ink); font: inherit; font-size: 15px; font-weight: 400; }
+.tf input:focus, .tf textarea:focus { outline: 2px solid var(--amber); outline-offset: 0; }
+.tf input[type=file] { padding: 8px; }
+.tf.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; } /* honeypot for spam bots */
+.tf-check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; }
+.tf-check input { margin-top: 3px; accent-color: var(--amber); }
+.tender-submit { display: inline-flex; justify-content: center; align-items: center; gap: 12px; padding: 15px 20px; border: 0; background: var(--amber); color: var(--ink); font: 600 13px var(--sans); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.tender-submit svg { width: 16px; height: 16px; }
+.tender-submit:hover { background: var(--bottle); color: var(--greige); }
+@media (max-width: 560px) { .tender-form { grid-template-columns: 1fr; } }
+.tender-apply.sent > h2, .tender-apply.sent > p.muted { display: none; }
+.tender-done { display: grid; gap: 14px; }
+.tender-done h2 { font-size: var(--h3); font-weight: 500; font-stretch: var(--stretch); }
+
+/* Prototype only (not part of the design): what the app would send */
+.proto-note { display: grid; gap: 6px; margin-top: 8px; padding: 14px 16px; border: 1px dashed #E8590C; background: #FFFFFF; color: #171717; font: 500 12px/1.45 var(--sans); }
+.proto-note dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0 0; }
+.proto-note dd { margin: 0; overflow-wrap: anywhere; }

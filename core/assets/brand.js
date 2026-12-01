@@ -226,7 +226,33 @@
       // Spirits, not wine: landscapes without vine rows and posts (client 2026-11-04)
       sceneRows: false,
     },
-    nav: [["Producers", "#producers", "producer"], ["Our selection", "#products", "product"], ["News", "#articles", "article"]],
+    nav: [["Producers", "#producers", "producer"], ["Our selection", "#products", "product"], ["Tenders", "#tenders", "tender"], ["News", "#articles", "article"]],
+    // Menu and footer links with Tenders added (proposed 2026-12, Sabrina's tender hub)
+    menu: [["Home", "#home"], ["Our producers", "#producers"], ["Our selection", "#products"], ["Tenders", "#tenders"], ["News", "#articles"], ["Our team", "#team"], ["Contact", "#contact"]],
+
+    // Proposed (Sabrina, 2026-12): tenders for producers, with an application form that emails Core. In the app this
+    // is a "tenders" folder with "tender" children in Crystallize, edited by Core; see core/DESIGN.md. The four
+    // tenders are the samples from Core's own prototype (core-wine-tender-hub).
+    tenders: {
+      notify: "sabrina@corebeverages.no",
+      intro: {
+        label: "Tenders",
+        lead: "Your next chapter in the Norwegian market.",
+        body: ["Explore wine tender opportunities with Core Beverages. Find the right fit, share your wine and let’s build something exceptional together.", "Every application goes straight to our team. We confirm official specifications, pricing and deadlines with you before an offer is made."],
+      },
+      items: [
+        { slug: "langhe-nascetta", ref: "DEMO-001", sample: true, title: "Langhe Nascetta", category: "White wine", country: "Italy", region: "Langhe DOC", vintage: "2025", deadline: "2027-01-15",
+          requirements: "<p>100% Nascetta. No oak or wood alternatives.</p><p>Confirm available quantity, packaging and ex-cellar price with Core.</p>" },
+        { slug: "verduno-pelaverga", ref: "DEMO-002", sample: true, title: "Verduno Pelaverga", category: "Red wine", country: "Italy", region: "Verduno Pelaverga DOC", vintage: "2025", deadline: "2027-01-20",
+          requirements: "<p>100% Pelaverga. No oak or wood alternatives.</p><p>Producer documentation and sample availability required.</p>" },
+        { slug: "alcohol-free-rose", ref: "DEMO-003", sample: true, title: "Alcohol-free rosé", category: "Alcohol-free", country: "Any country", region: "Open origin", vintage: "", maxSugar: "40", deadline: "2027-02-01",
+          requirements: "<p>100% Grenache and Cinsault combined. No wood. Maximum sugar 40 g/l.</p><p>75 cl lightweight glass (maximum 420 g) or PET with Norwegian deposit registration.</p><p>One offer per producer.</p>" },
+        { slug: "etna-sparkling-wine", ref: "202707011", sample: true, title: "Etna sparkling wine", category: "Sparkling wine", country: "Italy", region: "Etna DOC / DOP", vintage: "", maxSugar: "6.0", deadline: "2027-01-28", deadlineLabel: "Sample deadline",
+          requirements: "<p>White or rosé sparkling wine. 100% Nerello Mascalese, with all grapes grown within Etna DOC/DOP. At least 24 months on lees in bottle. Maximum 6.0 g/l total sugar including dosage.</p><p>75 cl glass bottle weighing no more than 835 g. Target Norwegian retail price below NOK 500. Launch July 2027 (Bredde / Dedikert / Basis).</p>",
+          documents: "<p>Attach producer confirmation of the grape variety, grape origin, time on lees in bottle and physical producer address within Etna DOC/DOP.</p><p>Attach the Guarantee of supply and the Statement on responsible recruitment and decent working conditions.</p>",
+          rules: "<p>Fruit quality, complexity and concentration. One offer per producer. If several offers name the same producer, only the lowest-priced offer will be considered, regardless of wholesaler.</p>" },
+      ],
+    },
     footerSecondary: ["Privacy policy", "Cookie settings", "Alcohol and health", "LinkedIn"],
     titles: { articles: "News", allProducts: "All spirits", productsWord: "spirits" },
     demo: { product: "lazzaroni-amaretto", producer: "maison-ferrand" },

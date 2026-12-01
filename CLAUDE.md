@@ -171,6 +171,17 @@ Added in the 2026-11-04 Core review:
   right (alternating rows); with `tiles`, `skip: n` leaves out the first n of `[lead, ...members]`.
 - `contactGroups: [{ label, names: [...] }]` in `brand.js`: the contact page's employee list in labelled groups.
 
+Proposed 2026-12 (Core): `tenders: { notify, intro, items: [{ slug, ref, title, category, country, region, vintage,
+maxSugar, deadline, deadlineLabel, requirements, documents, rules, sample }] }` in `brand.js` adds a Tenders list
+(`#tenders`) and tender pages with an application form (`#t.<slug>`). New shapes, views and a form endpoint in the
+app; see `core/DESIGN.md`. Brands without `tenders` are unaffected.
+
+`core/studio.html` (Core Studio) is a prototype of a light content tool for Core: news, tenders, applications,
+front page, team, contact, links, producer and product texts. It edits a copy of `brand.js` data in localStorage;
+`core/assets/cms-overrides.js` (loaded by `core/index.html` before the engine) applies those edits to the prototype
+and collects tender applications (engine hook `B.onTenderSubmit`). `B.protoLinks` adds links to the prototype
+navigator. See `core/DESIGN.md` for how it maps to Crystallize.
+
 Brand data options (no app change, just data or wording): `wines[].volume` (default "0,75 L"), `wines[].sugar`
 (the product table's sugar row; otherwise guessed from the sweetness meter), `vm: ""` for a product not at
 Vinmonopolet (no number or GTIN row), bottle `shape:

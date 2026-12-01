@@ -567,6 +567,121 @@
       </div>
     </div>`;
 
+  // ---------- Tenders (proposed, Core 2026-12: needs new CMS shapes, views and a form endpoint in the app) ----------
+  // brand.js `tenders`: { title, intro, notify, labels, items: [{ slug, ref, title, category, country, region, vintage,
+  // maxSugar, deadline (YYYY-MM-DD), deadlineLabel, requirements (html), documents (html), rules (html), sample }] }
+  const TD = B.tenders;
+  const TENDER_NEW = "NEW: Crystallize shape";
+  const tenderDays = (d) => Math.ceil((new Date(d + "T23:59:59") - new Date()) / 864e5);
+  const tenderOpen = (x) => tenderDays(x.deadline) >= 0;
+  const tenderDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const tenderStatus = (x) => {
+    const n = tenderDays(x.deadline);
+    return n < 0 ? t("Closed") : n === 0 ? t("Closes today") : n <= 14 ? `${n} ${t(n === 1 ? "day left" : "days left")}` : t("Open");
+  };
+  const tenderTile = (x, i) => `<a class="tender-tile ${tenderOpen(x) ? "" : "closed"}" href="#t.${x.slug}"${i === 0 ? cms("tender (" + TENDER_NEW + ")", "NEW: features/tenders/tender-tile", "Fields: reference, title, category, country, region, vintage, maxSugar, deadline") : ""}>
+      <div class="tt-top"><span class="tt-cat"${i === 0 ? fld("NEW FIELD: category") : ""}>${esc(x.category)}</span><span class="tt-status">${esc(tenderStatus(x))}</span></div>
+      <p class="tt-ref"${i === 0 ? fld("NEW FIELD: reference") : ""}>${esc(x.ref)}${x.sample ? ` · ${t("Sample")}` : ""}</p>
+      <h2${i === 0 ? fld("NEW FIELD: title") : ""}>${esc(x.title)}</h2>
+      <p class="tt-origin"${i === 0 ? fld("NEW FIELD: region · country") : ""}>${esc([x.region, x.country].filter(Boolean).join(" · "))}</p>
+      <dl><div><dt>${t("Vintage")}</dt><dd>${esc(x.vintage || t("Not specified"))}</dd></div><div><dt>${esc(t(x.deadlineLabel || "Core deadline"))}</dt><dd>${tenderDate(x.deadline)}</dd></div></dl>
+      <span class="tlink">${t(tenderOpen(x) ? "View tender and apply" : "View tender")} ${I.arrow}</span>
+    </a>`;
+
+  // Tenders list: proposed views/tenders-view ← tenders folder (title, intro) + tender children
+  const tstate = { q: "", cat: "" };
+  pages.tenders = () => `
+    ${introModule({ ...TD.intro, layout: "tenders-intro", source: "tenders (" + TENDER_NEW + ") › introModule" })}
+    <div class="container">
+      <div class="producers-controls tenders-controls">
+        <div class="search"${cms("query: search text", "NEW: features/tenders (search)")}>${I.search}<label for="tq" class="sr">${t("Search tenders")}</label><input id="tq" type="search" placeholder="${t("Search wine, region or reference")}" value="${esc(tstate.q)}"></div>
+        <div class="sort"${cms("tender › category facet", "NEW: features/tenders (category filter)")}><label for="tcat" class="sr">${t("Category")}</label><select id="tcat"><option value="">${t("All categories")}</option>${[...new Set(TD.items.map((x) => x.category))].map((c) => `<option ${tstate.cat === c ? "selected" : ""} value="${esc(c)}">${esc(c)}</option>`).join("")}</select>${I.chevron}</div>
+      </div>
+      <div class="tender-list" data-tlist${cms("tenders › children (" + TENDER_NEW + ": tender)", "NEW: features/tenders/tender-list", "Open tenders first, by deadline; closed tenders after")}></div>
+    </div>`;
+
+  function renderTenders() {
+    const el = document.querySelector("[data-tlist]");
+    if (!el) return;
+    const q = tstate.q.toLowerCase();
+    const list = TD.items
+      .filter((x) => (!tstate.cat || x.category === tstate.cat) && (!q || [x.ref, x.title, x.region, x.country, x.category].join(" ").toLowerCase().includes(q)))
+      .sort((a, b) => (tenderOpen(b) - tenderOpen(a)) || a.deadline.localeCompare(b.deadline));
+    el.innerHTML = list.length ? list.map(tenderTile).join("") : `<p class="empty">${t("No tenders match your search.")}</p>`;
+    applyDev();
+  }
+
+  // Tender detail with the application form: proposed views/tender-view ← tender shape
+  const field = (name, label, attrs = "", wide = false) => `<label class="tf${wide ? " wide" : ""}"><span>${esc(t(label))}${/required/.test(attrs) ? "" : ` <em>${t("optional")}</em>`}</span><input name="${name}" ${attrs}></label>`;
+  pages.tender = (slug) => {
+    const x = TD.items.find((y) => y.slug === slug) || TD.items[0];
+    const open = tenderOpen(x);
+    return `
+    <div class="container tender-head"${cms("tender (" + TENDER_NEW + ")", "NEW: views/tender-view", "Header: reference, title, category, region, country")}>
+      ${tlink(t("All tenders"), "#tenders", "back")}
+      <p class="tt-ref"${fld("NEW FIELD: reference")}>${esc(x.ref)}${x.sample ? ` · ${t("Sample tender")}` : ""}</p>
+      <h1${fld("NEW FIELD: title")}>${esc(x.title)}</h1>
+      <p class="tt-origin">${esc([x.category, x.region, x.country].filter(Boolean).join(" · "))}</p>
+    </div>
+    <div class="container tender-body">
+      <div class="tender-info">
+        ${counters([[t("Vintage"), x.vintage || t("Not specified")], [t("Max sugar"), x.maxSugar ? x.maxSugar + " g/l" : t("Not specified")], [t(x.deadlineLabel || "Core deadline"), tenderDate(x.deadline)], [t("Status"), tenderStatus(x)]], 2, "tender › vintage, maxSugar, deadline (" + TENDER_NEW + ")")}
+        <section class="tender-text"${cms("tender › requirements, documents, rules", "NEW: views/tender-view (rich text)")}>
+          <h2>${t("Requirements")}</h2><div class="rich"${fld("NEW FIELD: requirements (rich text)")}>${x.requirements}</div>
+          ${x.documents ? `<h2>${t("Required documents")}</h2><div class="rich"${fld("NEW FIELD: documents (rich text)")}>${x.documents}</div>` : ""}
+          ${x.rules ? `<h2>${t("Evaluation and offer rules")}</h2><div class="rich"${fld("NEW FIELD: rules (rich text)")}>${x.rules}</div>` : ""}
+        </section>
+      </div>
+      <aside class="tender-apply"${cms("NEW: tender application form", "NEW: features/tenders/tender-application", "Server action: validates, emails the application to the tender's notify address (Crystallize) with the attachment, sends the producer a receipt. Spam: honeypot field + rate limit (+ Turnstile if needed)")}>
+        ${open ? `<h2>${t("Apply for this tender")}</h2>
+        <p class="muted">${t("Send your offer to Core Beverages. You will get a copy by email.")}</p>
+        <form class="tender-form" data-tender-form="${esc(x.slug)}">
+          ${field("producer", "Producer / winery", 'required autocomplete="organization"', true)}
+          ${field("contact", "Contact person", 'required autocomplete="name"')}
+          ${field("email", "Email", 'type="email" required autocomplete="email"')}
+          ${field("phone", "Phone", 'type="tel" autocomplete="tel"')}
+          ${field("wine", "Wine name", "required")}
+          ${field("country", "Country", 'required autocomplete="country-name"')}
+          ${field("region", "Appellation / region", "required")}
+          ${field("vintage", "Vintage", 'inputmode="numeric" placeholder="' + (x.vintage || "") + '"')}
+          ${field("sugar", "Sugar (g/l)", 'type="number" min="0" step="0.1" required')}
+          ${field("price", "Ex-cellar price (EUR per bottle)", 'type="number" min="0" step="0.01" required')}
+          ${field("quantity", "Available bottles", 'type="number" min="1" step="1" required')}
+          <label class="tf wide"><span>${t("Technical sheet")} <em>${t("PDF, max 10 MB")}</em></span><input name="sheet" type="file" accept="application/pdf,image/*" multiple${fld("upload → attachment on the email")}></label>
+          <label class="tf wide"><span>${t("Grapes, certification, packaging and notes")}</span><textarea name="notes" rows="5" required></textarea></label>
+          <label class="tf hp" aria-hidden="true"><span>Website</span><input name="website" tabindex="-1" autocomplete="off"></label>
+          <label class="tf-check wide"><input type="checkbox" name="consent" required> <span>${t("I agree that Core Beverages stores these details to handle this application.")}</span></label>
+          <button type="submit" class="tender-submit">${t("Send application")} ${I.arrow}</button>
+        </form>
+        <div class="tender-done" hidden></div>`
+        : `<h2>${t("This tender is closed")}</h2><p class="muted">${t("The application deadline has passed. See the open tenders.")}</p>${tlink(t("All tenders"), "#tenders")}`}
+      </aside>
+    </div>`;
+  };
+
+  // Prototype only: what the app would send on submit (email to Core, receipt to the producer)
+  function submitTender(form) {
+    const x = TD.items.find((y) => y.slug === form.dataset.tenderForm);
+    const d = Object.fromEntries(new FormData(form));
+    if (d.website) return; // honeypot filled: treat as spam, show nothing
+    const files = [...form.querySelector('[name="sheet"]').files].map((f) => f.name);
+    const rows = [["Producer", d.producer], ["Contact", d.contact], ["Email", d.email], ["Phone", d.phone], ["Wine", d.wine], ["Country", d.country], ["Region", d.region], ["Vintage", d.vintage], ["Sugar", d.sugar && d.sugar + " g/l"], ["Ex-cellar price", d.price && "EUR " + d.price], ["Bottles", d.quantity], ["Notes", d.notes], ["Attachments", files.join(", ")]].filter(([, v]) => v);
+    // A brand can record the application (Core Studio keeps them for its inbox in the prototype)
+    if (B.onTenderSubmit) B.onTenderSubmit({ tender: x, data: { ...d, website: undefined, sheet: undefined }, files });
+    const done = form.nextElementSibling;
+    form.hidden = true;
+    form.parentElement.classList.add("sent");
+    done.innerHTML = `<h2>${t("Thank you, your application has been sent")}</h2>
+      <p>${esc(t("Core Beverages has received your offer for {tender}. A copy is on its way to {email}.").replace("{tender}", x.title).replace("{email}", d.email))}</p>
+      <div class="proto-note"><b>Prototype: the email the app sends</b>
+        <p>To: ${esc(TD.notify)} · Copy (receipt): ${esc(d.email)}</p>
+        <p>Subject: Tender application ${esc(x.ref)} ${esc(x.title)} — ${esc(d.producer)}</p>
+        <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      </div>`;
+    done.hidden = false;
+    done.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   // Shared with design-system.html, which renders component previews from the same helpers.
   window.Proto = { I, wines, W, producers, articles, team, bottle, scene, portrait, meter, tlink, keyInfo, tileInfo, kr, productTile, articleTile, teamTile, counters, introModule, BLOCKS, producerImg, memberImg, media };
   if (!document.getElementById("app")) return;
@@ -576,6 +691,7 @@
     ["home", "Home", "#home"], ["products", "Products", "#products"], ["product", "Product", "#p." + B.demo.product],
     ["producers", "Producers", "#producers"], ["producer", "Producer", "#pr." + B.demo.producer],
     ["articles", "Articles", "#articles"], ["article", "Article", "#a." + articles[0].slug], ["team", "Our team", "#team"], ["contact", "Contact", "#contact"],
+    ...(TD ? [["tenders", "Tenders", "#tenders"], ["tender", "Tender", "#t." + TD.items[0].slug]] : []),
   ];
 
   function parse(hash) {
@@ -583,7 +699,8 @@
     if (h.startsWith("p.")) return ["product", h.slice(2)];
     if (h.startsWith("pr.")) return ["producer", h.slice(3)];
     if (h.startsWith("a.")) return ["article", h.slice(2)];
-    if (pages[h]) return [h];
+    if (TD && h.startsWith("t.")) return ["tender", h.slice(2)];
+    if (pages[h] && (TD || !h.startsWith("tender"))) return [h];
     return ["home"];
   }
 
@@ -605,7 +722,7 @@
 
   function proto(route) {
     if (protoHidden) return `<button class="proto-min" type="button" data-proto-show>Pages</button>`;
-    return `<nav class="proto" aria-label="Prototype pages"><span class="t">${esc(B.shortName)} prototype</span>${ROUTES.map(([k, t, h]) => `<a href="${h}" class="${k === route ? "on" : ""}">${t}</a>`).join("")}<a href="design-system.html">Design system</a><button class="dev-toggle ${dev ? "on" : ""}" type="button" data-dev aria-pressed="${dev}">Dev view</button><button type="button" data-proto-hide aria-label="Hide page navigator">×</button></nav>`;
+    return `<nav class="proto" aria-label="Prototype pages"><span class="t">${esc(B.shortName)} prototype</span>${ROUTES.map(([k, t, h]) => `<a href="${h}" class="${k === route ? "on" : ""}">${t}</a>`).join("")}<a href="design-system.html">Design system</a>${(B.protoLinks || []).map(([l, h]) => `<a href="${h}">${esc(l)}</a>`).join("")}<button class="dev-toggle ${dev ? "on" : ""}" type="button" data-dev aria-pressed="${dev}">Dev view</button><button type="button" data-proto-hide aria-label="Hide page navigator">×</button></nav>`;
   }
 
   const devLegend = () => `<aside class="dev-legend" aria-label="Dev view legend"><b>Dev view</b><span><i class="k-cms"></i>Crystallize shape / block → app component</span><span><i class="k-fld"></i>Field</span><span class="hint">Hover an outlined element for its full field list.</span></aside>`;
@@ -615,6 +732,7 @@
     app.innerHTML = `${header(route)}<main>${pages[route](slug)}</main>${footer()}${menuDialog()}${proto(route)}${devLegend()}`;
     if (route === "products") renderList();
     if (route === "producers") renderProducers();
+    if (route === "tenders") renderTenders();
     applyDev();
     window.scrollTo(0, 0);
   }
@@ -655,15 +773,18 @@
     if (t.matches("[data-f]")) { t.checked ? state[t.dataset.f].add(t.value) : state[t.dataset.f].delete(t.value); renderList(); }
     if (t.id === "sort") { state.sort = t.value; renderList(); }
     if (t.id === "pc") { pstate.country = t.value; renderProducers(); }
+    if (t.id === "tcat") { tstate.cat = t.value; renderTenders(); }
   });
 
   document.addEventListener("input", (e) => {
     if (e.target.id === "q") { state.q = e.target.value; renderList(); }
     if (e.target.id === "pq") { pstate.q = e.target.value; renderProducers(); }
+    if (e.target.id === "tq") { tstate.q = e.target.value; renderTenders(); }
   });
 
   document.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (e.target.matches("[data-tender-form]")) { submitTender(e.target); return; }
     const done = e.target.querySelector(".done");
     if (done) done.hidden = false;
   });
