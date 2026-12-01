@@ -34,7 +34,7 @@ theme entry to the app's style maps, not building new components.
 index.html              Brand list (landing page on GitHub Pages)
 README.md
 shared/prototype.js     Prototype engine shared by every brand (components, pages, router, dev view)
-<brand>/                bottinor/, provenance/, core/
+<brand>/                bottinor/, provenance/, core/, bona-fide/
   index.html            Prototype entry: loads tokens.css, <brand>.css, assets/brand.js, ../shared/prototype.js
   design-system.html    Client-facing design system page (logo, colours, type, components…)
   DESIGN.md             Decisions, component-by-component mapping to the app, open questions
@@ -52,6 +52,12 @@ Visual Identity v1.0 (2026-10-30) with placeholder photography in `provenance/as
 client's product list with data from Vinmonopolet, the four main contacts with real bios and portraits; colours and
 fonts still a proposal. Otherwise wines, sample producers, articles and people are invented
 examples. Norwegian alcohol law also rules out links from the sites to producers' websites.
+
+**bona-fide** is different: it is a copy of a theme that is already live (belmonte-bona-fide.vercel.app), for
+trying changes locally. Its `assets/brand.js` is generated from Belmonte's public Crystallize catalogue by the
+scripts in `bona-fide/tools/` (see its README); change content there or in the CMS, not by hand. It is in Norwegian,
+uses the app's own fonts loaded from the live app (the one exception to "Google Fonts only") and links images from
+`media.crystallize.com`.
 
 ## How to run and check
 
@@ -171,6 +177,19 @@ Vinmonopolet (no number or GTIN row), bottle `shape:
 "spirit" | "decanter"` and `glass: "amber" | "straw"`, `producerFacts: [[label, producerKey], …]` for the producer
 page key facts, `titles.allProducts` / `titles.productsWord` ("All wines" / "wines" by default) and
 `colors.sceneRows: false` (landscape placeholders without vine rows, for spirits).
+
+Added for bona-fide (all mirror what the app already does; none needs a new CMS field):
+
+- `ui: { "<English label>": "<translation>" }`: the engine's interface labels in the brand's language (the engine's
+  `t()`); labels without an entry stay English. `{products} from {producer}` is one key with placeholders.
+- `menu: [[label, href], …]` and `footerLinks: [[label, href], …]` (layout › menuLinks / footerLinks; `[]` hides the
+  footer links). Without them the engine's default menu is used.
+- `producerList` block `max` (maxQuantity); intro `leadHtml` (rich-text lead) and `layout: "center"` (textAlignment).
+- Producers: `story: [{ title, html | body, image }]` (the producer's own story[], one image per item), `facts: [[label,
+  value], …]` (attributes), `introHtml`; they replace `producerStory` / `producerFacts`.
+- `teamTileBio: true` shows the bio in team tiles (`bioHtml` or `bio[]`); article `cover: false` (no cover image);
+  `tasteMeters: [[label, key], …]` picks the taste meters (zero values are left out).
+- The header has a route class (`r-home`, `r-producers`, …) so a theme can hide the centred brand on home.
 
 In `shared/prototype.js` write `\n` in strings with an editor, not through a shell heredoc (the shell eats the
 backslash).

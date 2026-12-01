@@ -1,0 +1,25 @@
+{
+  "$description": "Bona Fide Wines design tokens, taken from the live bona-fide theme of the belmonte app (Nov 2026). Mirrors assets/tokens.css.",
+  "color": {
+    "deep-purple": { "value": "#400845", "use": "header artwork, hero, menu, footer, primary buttons" },
+    "orange": { "value": "#F96339", "use": "wordmark and links on purple, accents" },
+    "white": { "value": "#FFFFFF", "use": "page background" },
+    "black": { "value": "#000000", "use": "body text, tile frames" },
+    "grey": { "value": "#EBEBEB", "use": "newsletter panel, table rows" },
+    "beige": { "value": "#D9DACD", "use": "app beige, available as a CMS background colour" }
+  },
+  "font": {
+    "display": { "value": "bona", "weight": 400, "use": "headings, producer names, menu, large text", "source": "app font file (next/font, font-bona)" },
+    "sans": { "value": "global", "weight": 500, "use": "body text, labels, links", "source": "app font file (next/font, font-global)" }
+  },
+  "size": {
+    "display": { "desktop": "96px", "mobile": "32px" },
+    "h1": { "desktop": "72px", "mobile": "32px" },
+    "h2": { "desktop": "56px", "mobile": "28px" },
+    "h3": { "desktop": "40px", "mobile": "22px" },
+    "large": { "desktop": "24px", "mobile": "20px" },
+    "medium": { "desktop": "18px", "mobile": "16px" },
+    "body": "16px",
+    "caption": "12px"
+  }
+}

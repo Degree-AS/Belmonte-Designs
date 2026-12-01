@@ -26,6 +26,9 @@
   // Per-theme icons (e.g. the ThemedLink arrow), as each theme has its own arrow in themed-actions-elements.tsx
   if (B.icons) Object.assign(I, B.icons);
 
+  // Interface labels: the app's translation keys. brand.js `ui` maps the English label to the brand's language.
+  const t = (label) => (B.ui && B.ui[label]) ?? label;
+
   // ---------- Data ----------
   const { producers, wines, articles, team } = B;
   const P = Object.fromEntries(producers.map((p) => [p.slug, p]));
@@ -164,14 +167,14 @@
       <h2${fld("name")}>${esc(w.name)}</h2>
       <p class="meta"${fld("productSubtype · country · volume · alcoholContent")}>${esc(tileInfo(w))}</p>
       <p class="price"${fld("priceVariants › vinmonopolet-price")}>${kr(w.price)}</p>
-      <p class="vm">price at Vinmonopolet incl. VAT</p>
+      <p class="vm">${t("price at Vinmonopolet incl. VAT")}</p>
     </a>`;
 
   // features/article/article-tile.tsx ← article (child of articles)
   const articleTile = (a) => `<a class="a-tile" href="#a.${a.slug}"${cms("article", "features/article/article-tile", "Fields: thumbnail, name, path or externalLink")}>
       <div class="img"${fld("thumbnail")}>${media(a.img, "")}</div>
       <h5${fld("name")}>${esc(a.title)}</h5>
-      <span class="tlink">Read article ${I.arrow}</span>
+      <span class="tlink">${t("Read article")} ${I.arrow}</span>
     </a>`;
 
   // features/team-members/team-member-tile.tsx ← employee
@@ -179,6 +182,7 @@
       <div class="img"${fld("picture")}>${memberImg(m, i)}</div>
       <h3${fld("name")}>${esc(m.name)}</h3>
       <p class="role"${fld("roles › position")}>${esc(m.role)}</p>
+      ${B.teamTileBio && m.bio ? `<div class="bio"${fld("bio")}>${m.bioHtml || m.bio.map((p) => `<p>${esc(p)}</p>`).join("")}</div>` : ""}
       <div class="contact"><span${fld("email")}>${I.mail}${esc(m.email)}</span><span${fld("phone")}>${I.phone}${esc(m.phone)}</span></div>
     </article>`;
 
@@ -186,11 +190,11 @@
   const counters = (items, n = 4, source = "counterModule") => `<dl class="counters" style="--n:${n}"${cms(source, "blocks/counter")}>${items.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd class="${value.length > 7 ? "text" : ""}">${esc(value)}</dd></div>`).join("")}</dl>`;
 
   // blocks/intro ← introModule (label, intro, body, links.items, textAlignment, smallVerticalSpace)
-  const introModule = ({ label, lead, body = [], links = [], layout = "", image, source = "blocks › introModule" }) => `<section class="container intro-module ${layout}"${cms(source, "blocks/intro", "Fields: label, intro, body, links.items (name, path), textAlignment, smallVerticalSpace")}>
+  const introModule = ({ label, lead, leadHtml, body = [], links = [], layout = "", image, source = "blocks › introModule" }) => `<section class="container intro-module ${layout}"${cms(source, "blocks/intro", "Fields: label, intro, body, links.items (name, path), textAlignment, smallVerticalSpace")}>
       ${image ? `<figure class="im-img"${fld("NEW FIELD: image (proposed)")}><div class="im-frame">${media(image)}</div>${image.caption ? `<figcaption>${esc(image.caption)}</figcaption>` : ""}</figure>` : ""}
       ${label ? `<span class="label rule"${fld("label")}>${esc(label)}</span>` : "<span></span>"}
       <div class="text">
-        <p class="lead"${fld("intro")}>${esc(lead)}</p>
+        <p class="lead"${fld("intro")}>${leadHtml || esc(lead)}</p>
         ${body.length ? `<div class="body"${fld("body")}>${body.map((p) => `<p>${esc(p)}</p>`).join("")}</div>` : ""}
         ${links.length ? `<div class="links"${fld("links")}>${links.map(([t, h]) => tlink(t, h)).join("")}</div>` : ""}
       </div>
@@ -198,7 +202,7 @@
 
   // blocks/latest-articles ← latestArticles (label, link) + latest article children
   const latestArticles = (title, list, source = "blocks › latestArticles") => `<section class="container"${cms(source, "blocks/latest-articles", "Fields: label, link. Tiles: latest article items")}>
-      <div class="module-head"><span class="label rule"${fld("label")}>${esc(title)}</span>${tlink("All articles", "#articles", "", fld("link"))}</div>
+      <div class="module-head"><span class="label rule"${fld("label")}>${esc(title)}</span>${tlink(t("All articles"), "#articles", "", fld("link"))}</div>
       <div class="article-list">${list.slice(0, 4).map(articleTile).join("")}</div>
     </section>`;
 
@@ -232,7 +236,7 @@
         <cite class="label muted"${fld("attribution")}>${esc(b.attribution)}</cite>
       </section>`,
     producerList: (b, shape) => `<section class="container producer-list-block" aria-label="Producers"${cms(shape + " › blocks › producerList", "blocks/producer-list", "Fields: maxQuantity, allProducersLink. Names: producer items")}>
-        <div class="producer-names"${fld("producer › name")}>${producers.map((p) => `<a href="#pr.${p.slug}">${esc(p.name)}</a>`).join("")}</div>
+        <div class="producer-names"${fld("producer › name")}>${producers.slice(0, b.max || producers.length).map((p) => `<a href="#pr.${p.slug}">${esc(p.name)}</a>`).join("")}</div>
         ${b.links
           // Proposed: a second link (e.g. full selection) next to allProducersLink — needs a new CMS field
           ? `<div class="links">${b.links.map(([t, h], i) => tlink(t, h, "", fld(i ? "NEW FIELD: secondaryLink" : "allProducersLink"))).join("")}</div>`
@@ -266,7 +270,7 @@
           <h2${fld("formTitle")}>${esc(b.title)}</h2>
           <form data-newsletter novalidate>
             <div class="checks"${fld("checkboxes")}>${b.checkboxes.map((c, i) => `<label><input type="checkbox" id="nl-${i}" ${i === 0 ? "checked" : ""}> ${esc(c)}</label>`).join("")}</div>
-            <div class="input"><label for="nl-email" class="sr">Email</label><input id="nl-email" type="email" placeholder="Your email" required><button type="submit" aria-label="Subscribe">${I.arrow}</button></div>
+            <div class="input"><label for="nl-email" class="sr">${t("Email")}</label><input id="nl-email" type="email" placeholder="${t("Your email")}" required><button type="submit" aria-label="${t("Subscribe")}">${I.arrow}</button></div>
             <p class="done" hidden${fld("confirmationTitle / confirmationDescription")}>${esc(b.done)}</p>
           </form>
         </div>
@@ -304,25 +308,26 @@
     // The header overlays only a full-screen banner; banner-gallery sits below the header (as magma)
     const overlay = route === "home" && B.home[0]?.type === "banner";
     const L = B.logo;
-    return `<header class="site-header ${overlay ? "overlay" : ""}"${cms("layout › header (HeaderPiece)", "layout/header", "Fields: headerLinks, menuLinks, color, hideLogo, hideBrand")}>
+    return `<header class="site-header r-${route} ${overlay ? "overlay" : ""}"${cms("layout › header (HeaderPiece)", "layout/header", "Fields: headerLinks, menuLinks, color, hideLogo, hideBrand")}>
       <div class="container">
-        <a class="hdr-logo" href="#home" aria-label="Back to home"${fld("code: LogoRenderer")}><img src="${overlay ? L.groupOnDark : L.groupOnLight}" alt=""><span>part of Belmonte Beverage Group</span></a>
+        <a class="hdr-logo" href="#home" aria-label="${t("Back to home")}"${fld("code: LogoRenderer")}><img src="${overlay ? L.groupOnDark : L.groupOnLight}" alt=""><span>${t("part of Belmonte Beverage Group")}</span></a>
         <a class="hdr-brand" href="#home" aria-label="${esc(B.name)}, home"${fld("code: BrandRenderer")}><img src="${overlay ? L.brandOnDark : L.brandOnLight}" alt="${esc(B.name)}"></a>
         <nav class="hdr-right" aria-label="Main">
           <span class="hdr-links"${fld("headerLinks")}>${NAV.map(([t, h, k]) => `<a href="${h}" class="${route.startsWith(k) ? "on" : ""}">${t}</a>`).join("")}</span>
-          <button class="menu-btn" type="button" data-open-menu aria-haspopup="dialog"${fld("menuLinks → opens HeaderDialog")}>${I.menu}<b>MENU</b></button>
+          <button class="menu-btn" type="button" data-open-menu aria-haspopup="dialog"${fld("menuLinks → opens HeaderDialog")}>${I.menu}<b>${t("MENU")}</b></button>
         </nav>
       </div>
     </header>`;
   }
 
-  const MENU = [["Home", "#home"], ["Our producers", "#producers"], ["Our selection", "#products"], [B.titles.articles, "#articles"], ["Our team", "#team"], ["Contact", "#contact"]];
+  const MENU = B.menu || [["Home", "#home"], ["Our producers", "#producers"], ["Our selection", "#products"], [B.titles.articles, "#articles"], ["Our team", "#team"], ["Contact", "#contact"]];
+  const FOOTER_LINKS = B.footerLinks || MENU.slice(1);
 
   function menuDialog() {
     return `<div class="menu-dialog dark" role="dialog" aria-modal="true" aria-label="Menu" hidden${cms("layout › header › menuLinks", "layout/header/header-dialog")}>
       <div class="container top">
         <img src="${B.logo.groupOnDark}" alt="">
-        <button class="close" type="button" data-close-menu>CLOSE ${I.close}</button>
+        <button class="close" type="button" data-close-menu>${t("CLOSE")} ${I.close}</button>
       </div>
       <div class="container menu-body">
         <span></span>
@@ -334,12 +339,12 @@
   function footer() {
     return `<footer class="site-footer dark"${cms("layout › footer (FooterPiece)", "layout/footer", "Fields: footerLinks, footerSecondaryLinks, hideLogo, hideBrand")}>
       <div class="container">
-        <nav class="ft-primary" aria-label="Footer"${fld("footerLinks")}>${MENU.slice(1).map(([t, h]) => `<a href="${h}">${t}</a>`).join("")}</nav>
+        <nav class="ft-primary" aria-label="Footer"${fld("footerLinks")}>${FOOTER_LINKS.map(([t, h]) => `<a href="${h}">${t}</a>`).join("")}</nav>
         <nav class="ft-secondary" aria-label="Footer secondary"${fld("footerSecondaryLinks")}>${B.footerSecondary.map((t) => `<a>${esc(t)}</a>`).join("")}</nav>
         <div class="ft-bottom"${fld("code: LogoRenderer + BrandRenderer + copyright")}>
           <img class="logo" src="${B.logo.groupOnDark}" alt="Belmonte Beverage Group">
           <img class="brand" src="${B.logo.brandOnDark}" alt="${esc(B.name)}">
-          <span class="copy">Copyright © ${new Date().getFullYear()} Belmonte Beverage Group</span>
+          <span class="copy">${t("Copyright")} © ${new Date().getFullYear()} Belmonte Beverage Group</span>
         </div>
       </div>
     </footer>`;
@@ -380,16 +385,16 @@
   }
 
   pages.products = () => `
-    <section class="container page-title"${cms("translation: Products.ourSelection", "app/(commerce)/products/page.tsx", "Title is a translation key, not CMS content")}><h1>Our selection</h1></section>
+    <section class="container page-title"${cms("translation: Products.ourSelection", "app/(commerce)/products/page.tsx", "Title is a translation key, not CMS content")}><h1>${t("Our selection")}</h1></section>
     <section class="container products-page">
       <aside class="side" aria-label="Search and filters">
-        <div class="search"${cms("query: search text", "features/product-search")}>${I.search}<label for="q" class="sr">Search</label><input id="q" type="search" placeholder="Search our selection" value="${esc(state.q)}"></div>
+        <div class="search"${cms("query: search text", "features/product-search")}>${I.search}<label for="q" class="sr">Search</label><input id="q" type="search" placeholder="${t("Search our selection")}" value="${esc(state.q)}"></div>
         <button class="filter-toggle" type="button" data-toggle-filters>Filter ${I.chevron}</button>
         <div class="filters"${cms("FetchProductFacets (defaultProduct facets)", "features/product-filters", "Facets: productSubtype, country, price, producer, foodPairing, volume, alcoholContent, certification, packaging. Config: product-filters.config.ts")}>
-          ${facet("type", countBy((w) => w.type), "Type")}
-          ${facet("country", countBy((w) => w.country), "Country")}
-          ${facet("price", PRICE.map(([l, a, b]) => [l, wines.filter((w) => w.price >= a && w.price <= b).length]).filter(([, n]) => n), "Price")}
-          ${facet("producer", countBy((w) => P[w.producer].name), "Producer")}
+          ${facet("type", countBy((w) => w.type), t("Type"))}
+          ${facet("country", countBy((w) => w.country), t("Country"))}
+          ${facet("price", PRICE.map(([l, a, b]) => [l, wines.filter((w) => w.price >= a && w.price <= b).length]).filter(([, n]) => n), t("Price"))}
+          ${facet("producer", countBy((w) => P[w.producer].name), t("Producer"))}
           ${staticFacet("Food Pairing", ["Aperitif", "Fish", "Shellfish", "Beef", "Lamb", "Game"])}
           ${staticFacet("Volume", ["0,75 L"])}
           ${staticFacet("Alcohol Content", ["Under 10 %", "10–12,9 %", "13 % and above"])}
@@ -400,7 +405,7 @@
       <div>
         <div class="list-top"><div class="tags" data-tags${cms("selected filters", "features/product-filters (tags)")}></div>
           <div class="sort"${cms("sorting: DefaultProductSort", "features/product-sorting")}><label for="sort" class="sr">Sort by</label><select id="sort">
-            ${[["relevance", "Relevance"], ["name-asc", "Name (Ascending)"], ["name-desc", "Name (Descending)"], ["price-asc", "Price (Lowest first)"], ["price-desc", "Price (Highest first)"]].map(([v, t]) => `<option value="${v}" ${state.sort === v ? "selected" : ""}>${t}</option>`).join("")}
+            ${[["relevance", "Relevance"], ["name-asc", "Name (Ascending)"], ["name-desc", "Name (Descending)"], ["price-asc", "Price (Lowest first)"], ["price-desc", "Price (Highest first)"]].map(([v, l]) => `<option value="${v}" ${state.sort === v ? "selected" : ""}>${t(l)}</option>`).join("")}
           </select>${I.chevron}</div>
         </div>
         <div class="product-list cols-3" data-list${cms("FetchProductList → defaultProduct[]", "features/product-list", "12 per page, infinite scroll")}></div>
@@ -411,10 +416,10 @@
     const list = filtered();
     const el = document.querySelector("[data-list]");
     if (!el) return;
-    el.innerHTML = list.length ? list.map(productTile).join("") : `<p class="empty">No ${B.titles?.productsWord || "wines"} match these filters.</p>`;
+    el.innerHTML = list.length ? list.map(productTile).join("") : `<p class="empty">${t(`No ${B.titles?.productsWord || "wines"} match these filters.`)}</p>`;
     const tags = [];
     ["type", "country", "price", "producer"].forEach((k) => state[k].forEach((v) => tags.push(`<button class="tag" type="button" data-remove="${k}" data-v="${esc(v)}">${esc(v)} ${I.close}</button>`)));
-    document.querySelector("[data-tags]").innerHTML = tags.length ? tags.join("") + `<button class="tag clear" type="button" data-clear>Remove all</button>` : "";
+    document.querySelector("[data-tags]").innerHTML = tags.length ? tags.join("") + `<button class="tag clear" type="button" data-clear>${t("Remove all")}</button>` : "";
     applyDev();
   }
 
@@ -422,8 +427,9 @@
   pages.product = (slug) => {
     const w = W[slug] || wines[0], p = P[w.producer];
     const related = wines.filter((x) => x.producer === w.producer && x.slug !== w.slug);
-    const t = w.taste;
+    const taste = w.taste;
     const PD = "features/product-detail";
+    const METERS = B.tasteMeters || [["Body", "body"], ["Freshness", "freshness"], ["Tannins", "tannins"], ["Sweetness", "sweetness"], ["Oak", "oak"], ["Herb", "herb"], ["Fruitness", "fruitness"]];
     return `
     <div class="container pd"${cms("defaultProduct", PD + "/product-detail", "Section order: default branch of product-detail.tsx")}>
       <div class="pd-image"${cms("defaultVariant.firstImage", PD + "/product-image")}>${bottle(w)}</div>
@@ -433,23 +439,23 @@
           <h1${fld("name")}>${esc(w.name)}</h1>
         </div>
         <p class="pd-key"${cms("productSubtype · country · region · volume · alcoholContent", PD + "/product-key-info")}>${esc(keyInfo(w))}</p>
-        <div class="pd-block"${cms("shortDescription", PD + "/product-characteristic")}><p class="label">Characteristics</p><p class="pd-char">${esc(w.char)}</p></div>
+        <div class="pd-block"${cms("shortDescription", PD + "/product-characteristic")}><p class="label">${t("Characteristics")}</p><p class="pd-char">${esc(w.char)}</p></div>
         <div class="pd-price"${cms("defaultVariant.priceVariants + vinmonopoletId", PD + "/product-price", "Uses vinmonopolet-price (belmonte uses horeca-price)")}>
-          <div><p class="amount"${fld("priceVariants › vinmonopolet-price")}>${kr(w.price)}</p><p class="label">Price at Vinmonopolet incl. VAT</p></div>
+          <div><p class="amount"${fld("priceVariants › vinmonopolet-price")}>${kr(w.price)}</p><p class="label">${t("Price at Vinmonopolet incl. VAT")}</p></div>
           ${tlink("Vinmonopolet", "#p." + w.slug, "", fld("vinmonopoletId → vinmonopolet.no/p/{id}"))}
         </div>
         <div class="pd-spec"${cms("tasteProfile · foodPairing · grapeVariety", PD + "/product-specification")}>
-          <div class="spec-row"${fld("tasteProfile (0–12)")}>${I.taste}<ul class="meters">${[["Body", t.body], ["Freshness", t.freshness], ["Tannins", t.tannins], ["Sweetness", t.sweetness], ["Oak", t.oak], ["Herb", t.herb], ["Fruitness", t.fruitness]].map(([l, v]) => `<li title="${l}: ${v} of 12">${l} ${meter(v)}</li>`).join("")}</ul></div>
-          <div class="spec-row"${fld("foodPairing")}>${I.pairing}<p>${w.pairing.join(", ")}</p></div>
-          <div class="spec-row"${fld("grapeVariety")}>${I.grape}<p>${esc(w.grapes)}</p></div>
+          <div class="spec-row"${fld("tasteProfile (0–12)")}>${I.taste}<ul class="meters">${METERS.filter(([, k]) => !B.tasteMeters || taste[k]).map(([l, k]) => `<li title="${t(l)}: ${taste[k]} / 12">${t(l)} ${meter(taste[k])}</li>`).join("")}</ul></div>
+          ${w.pairing.length ? `<div class="spec-row"${fld("foodPairing")}>${I.pairing}<p>${w.pairing.join(", ")}</p></div>` : ""}
+          ${w.grapes ? `<div class="spec-row"${fld("grapeVariety")}>${I.grape}<p>${esc(w.grapes)}</p></div>` : ""}
         </div>
-        <div class="pd-block"${cms("description", PD + "/about-product")}><p class="label">About wine</p><p>${esc(w.desc)}</p></div>
+        <div class="pd-block"${cms("description", PD + "/about-product")}><p class="label">${t("About wine")}</p><p>${esc(w.desc)}</p></div>
         <ul class="pd-table"${cms("packagingType, closureType, sugarContent, country, region, subRegion, skanlogNumber, vinmonopoletId, epdNumber, gtin, allergens", PD + "/product-table", "Rows render only when the field has a value")}>
-          ${[["Packaging type", "Glass bottle"], ["Closure type", w.type === "Sparkling" ? "Cork with muselet" : "Natural cork"], ["Sugar", w.sugar || (w.taste.sweetness > 3 ? "38 g/l" : "Under 3 g/l")], ["Country", w.country], ["Location", p.district], ["Region", p.region], ["Vinmonopol number", w.vm], ["GTIN", w.vm && "70" + w.vm + "00012"], ["Allergens", "Contains sulphites"]].filter(([, b]) => b).map(([a, b]) => `<li><span>${a}</span><span>${esc(b)}</span></li>`).join("")}
+          ${[["Packaging type", t("Glass bottle")], ["Closure type", t(w.type === "Sparkling" ? "Cork with muselet" : "Natural cork")], ["Sugar", w.sugar || (w.taste.sweetness > 3 ? "38 g/l" : "Under 3 g/l")], ["Country", w.country], ["Location", p.district], ["Region", p.region], ["Vinmonopol number", w.vm], ["GTIN", w.vm && "70" + w.vm + "00012"], ["Allergens", t("Contains sulphites")]].filter(([, b]) => b).map(([a, b]) => `<li><span>${t(a)}</span><span>${esc(b)}</span></li>`).join("")}
         </ul>
         <div class="pd-attach"${cms("code: product sheet PDF + image download", PD + "/product-attachments")}>
-          <div class="dl"><a>${I.file}Download product sheet</a><a>${I.image}Download product image</a></div>
-          <span class="muted">Alcohol use can have various harmful effects. <u>Click here to read more.</u></span>
+          <div class="dl"><a>${I.file}${t("Download product sheet")}</a><a>${I.image}${t("Download product image")}</a></div>
+          <span class="muted">${t("Alcohol use can have various harmful effects.")} <u>${t("Click here to read more.")}</u></span>
         </div>
       </section>
     </div>
@@ -457,15 +463,15 @@
       <div class="container">
         <div class="img"${fld("hero")}>${producerImg(p, 11, "Producer hero")}</div>
         <div>
-          <span class="label rule">About the producer</span>
+          <span class="label rule">${t("About the producer")}</span>
           <h2${fld("name")}>${esc(p.name)}</h2>
           <p class="intro"${fld("intro")}>${esc(p.intro)}</p>
-          ${tlink("Read more", "#pr." + p.slug, "", fld("path"))}
+          ${tlink(t("Read more"), "#pr." + p.slug, "", fld("path"))}
         </div>
       </div>
     </section>
     ${related.length ? `<section class="container related" aria-label="Related wines"${cms("parent › producer.children (defaultProduct)", PD + "/related-products")}>
-      <div class="module-head"><span class="label rule">${esc((B.titles?.productsWord || "wines").replace(/^./, (c) => c.toUpperCase()))} from ${esc(p.name)}</span></div>
+      <div class="module-head"><span class="label rule">${esc(t("{products} from {producer}").replace("{products}", (B.titles?.productsWord || "wines").replace(/^./, (c) => c.toUpperCase())).replace("{producer}", p.name))}</span></div>
       <div class="product-list">${related.map(productTile).join("")}</div>
     </section>` : ""}`;
   };
@@ -473,11 +479,11 @@
   // Producers list: app/(producers)/producers/page.tsx ← producers folder + producer items
   const pstate = { q: "", country: "" };
   pages.producers = () => `
-    <section class="container page-title"${cms("producers (folder) › title", "app/(producers)/producers/page.tsx", "Also: backgroundColor, meta")}><h1>Our producers</h1></section>
+    <section class="container page-title"${cms("producers (folder) › title", "app/(producers)/producers/page.tsx", "Also: backgroundColor, meta")}><h1>${t("Our producers")}</h1></section>
     <div class="container">
       <div class="producers-controls">
-        <div class="search"${cms("query: search text", "features/producer (ProducerSearch)")}>${I.search}<label for="pq" class="sr">Search producers</label><input id="pq" type="search" placeholder="Search our producers" value="${esc(pstate.q)}"></div>
-        <div class="sort"${cms("FetchProducerFacets › Country", "features/producer (ProducerFilterCountry)")}><label for="pc" class="sr">Country</label><select id="pc"><option value="">All countries</option>${[...new Set(producers.map((p) => p.country))].sort().map((c) => `<option ${pstate.country === c ? "selected" : ""} value="${esc(c)}">${esc(c)} - ${producers.filter((p) => p.country === c).length}</option>`).join("")}</select>${I.chevron}</div>
+        <div class="search"${cms("query: search text", "features/producer (ProducerSearch)")}>${I.search}<label for="pq" class="sr">${t("Search producers")}</label><input id="pq" type="search" placeholder="${t("Search our producers")}" value="${esc(pstate.q)}"></div>
+        <div class="sort"${cms("FetchProducerFacets › Country", "features/producer (ProducerFilterCountry)")}><label for="pc" class="sr">${t("Country")}</label><select id="pc"><option value="">${t("All countries")}</option>${[...new Set(producers.map((p) => p.country))].sort((a, b) => a.localeCompare(b, "nb")).map((c) => `<option ${pstate.country === c ? "selected" : ""} value="${esc(c)}">${esc(c)} - ${producers.filter((p) => p.country === c).length}</option>`).join("")}</select>${I.chevron}</div>
       </div>
       <div class="producer-list" data-plist${cms("FetchProducerList → producer[]", "features/producer/producer-list", "50 per page, infinite scroll")}></div>
     </div>`;
@@ -489,7 +495,7 @@
     el.innerHTML = list.length ? list.map((p, i) => `<a class="producer-row" href="#pr.${p.slug}"${i === 0 ? cms("producer", "features/producer/single-producer", "Fields: name, path, hero, attributes.properties (Country, District)") : ""}>
         <h2${i === 0 ? fld("name") : ""}>${esc(p.name)}</h2><span class="country"${i === 0 ? fld("properties › Country") : ""}>${esc(p.country)}</span><span class="district"${i === 0 ? fld("properties › District") : ""}>${esc(p.district)}</span>
         <span class="float" aria-hidden="true">${producerImg(p, i + 2, "")}</span>
-      </a>`).join("") : `<p class="empty">No producers match your search.</p>`;
+      </a>`).join("") : `<p class="empty">${t("No producers match your search.")}</p>`;
     applyDev();
   }
 
@@ -498,25 +504,27 @@
     const p = P[slug] || producers[0];
     const list = wines.filter((w) => w.producer === p.slug);
     const PRD = "features/producer-detail";
-    const story = B.producerStory.map((s) => ({ title: s.title, body: fill(s.body, p) }));
+    // story[] and attributes from the producer itself when brand.js has them (real CMS content), else the brand's template
+    const story = p.story || B.producerStory.map((s) => ({ title: s.title, body: fill(s.body, p) }));
+    const facts = p.facts || (B.producerFacts ? B.producerFacts.map(([label, key]) => [label, p[key]]) : [["Founded", p.founded], ["Hectares of Land (Approximately)", p.ha], ["Numbers of different wines", p.wines], ["Production Per year (bottles)", p.bottles], ["Winemaker", p.winemaker], ["Varietals", p.varietals]]);
     return `
     <div class="container producer-head"${cms("producer › name + attributes.properties", PRD, "Header: name, #Country | #District, All wines link")}>
       <h1${fld("name")}>${esc(p.name)}</h1>
-      <div class="row"><span${fld("properties › Country, District")}>#${esc(p.country)} | #${esc(p.district)}</span>${list.length ? tlink(B.titles?.allProducts || "All wines", "#all-wines", "down") : ""}</div>
+      <div class="row"><span${fld("properties › Country, District")}>#${esc(p.country)} | #${esc(p.district)}</span>${list.length ? tlink(t(B.titles?.allProducts || "All wines"), "#all-wines", "down") : ""}</div>
     </div>
     <div class="container"><div class="producer-hero"${cms("producer › hero", PRD + " (hero image)")}>${producerImg(p, 21, "Producer hero")}</div></div>
-    <div class="container producer-intro"${cms("producer › intro", PRD + " (intro, rich text)")}><p>${esc(p.intro)}</p></div>
+    <div class="container producer-intro"${cms("producer › intro", PRD + " (intro, rich text)")}>${p.introHtml || `<p>${esc(p.intro)}</p>`}</div>
     <div class="container">
-      ${counters(B.producerFacts ? B.producerFacts.map(([label, key]) => [label, p[key]]) : [["Founded", p.founded], ["Hectares of Land (Approximately)", p.ha], ["Numbers of different wines", p.wines], ["Production Per year (bottles)", p.bottles], ["Winemaker", p.winemaker], ["Varietals", p.varietals]], 3, "producer › attributes.properties")}
+      ${facts.length ? counters(facts.filter(([, v]) => v).map(([l, v]) => [t(l), v]), 3, "producer › attributes.properties") : ""}
     </div>
     <div class="container story">
-      <figure class="single-image large"${cms("producer › story[0].firstImage", "blocks/single-image")}>${producerImg(p, 31, "Story image", "storyPhoto")}</figure>
-      ${story.map((s, i) => `<div class="paragraphs"${cms(`producer › story[${i}] (title, body)`, "blocks/paragraph-collection")}>
-        <div class="row"><span class="label"${i === 0 ? fld("title") : ""}>${esc(s.title)}</span><p${i === 0 ? fld("body") : ""}>${esc(s.body)}</p></div>
+      ${p.story ? "" : `<figure class="single-image large"${cms("producer › story[0].firstImage", "blocks/single-image")}>${producerImg(p, 31, "Story image", "storyPhoto")}</figure>`}
+      ${story.map((s, i) => `${s.image ? `<figure class="single-image large"${cms(`producer › story[${i}].images`, "blocks/single-image")}>${media(s.image)}</figure>` : ""}<div class="paragraphs"${cms(`producer › story[${i}] (title, body)`, "blocks/paragraph-collection")}>
+        <div class="row"><span class="label"${i === 0 ? fld("title") : ""}>${esc(s.title)}</span>${s.html ? `<div class="body"${i === 0 ? fld("body") : ""}>${s.html}</div>` : `<p${i === 0 ? fld("body") : ""}>${esc(s.body)}</p>`}</div>
       </div>`).join("")}
     </div>
     ${list.length ? `<section class="container all-wines" id="all-wines" aria-label="Wines"${cms("producer children → defaultProduct[]", "features/product-list (#all-wines)")}>
-      <div class="module-head"><span class="label rule">${esc((B.titles?.productsWord || "wines").replace(/^./, (c) => c.toUpperCase()))} from ${esc(p.name)}</span></div>
+      <div class="module-head"><span class="label rule">${esc(t("{products} from {producer}").replace("{products}", (B.titles?.productsWord || "wines").replace(/^./, (c) => c.toUpperCase())).replace("{producer}", p.name))}</span></div>
       <div class="product-list">${list.map(productTile).join("")}</div>
     </section>` : ""}`;
   };
@@ -532,7 +540,7 @@
   pages.article = (slug) => {
     const a = A[slug] || articles[0];
     // An article's own blocks when brand.js gives them (article.blocks), otherwise the brand's shared sample body
-    const blocks = [{ type: "singleImage", image: a.img }, ...(a.blocks || B.articleBlocks || [])];
+    const blocks = [...(a.cover === false ? [] : [{ type: "singleImage", image: a.img }]), ...(a.blocks || B.articleBlocks || [])];
     return `
     <header class="container article-head"${cms("article › title, subtitle", "features/article/article-title")}>
       <h1${fld("title")}>${esc(a.title)}</h1>
@@ -543,7 +551,7 @@
 
   // Team: views/team-view (non-belmonte TeamView) ← team-members shape + employee children
   pages.team = () => `
-    <section class="container page-title"${cms("team-members › title", "views/team-view")}><h1>Our team</h1></section>
+    <section class="container page-title"${cms("team-members › title", "views/team-view")}><h1>${t("Our team")}</h1></section>
     <section class="container team-tiles"${cms("team-members › children (shape: employee)", "views/team-view (tiles)")}>${[team.lead, ...team.members].map(teamTile).join("")}</section>`;
 
   // Contact: views/contact-view ← contact shape: introModule piece + employeeList piece
@@ -555,7 +563,7 @@
           // Proposed: the contact list in labelled groups (e.g. the main contacts, then the sales team)
           ? B.contactGroups.map((g, i) => `<p class="label rule"${i === 0 ? fld("NEW FIELD: group label") : ""}>${esc(g.label)}</p><div class="team-grid"${i === 0 ? fld("employeeContact.items") : ""}>${g.names.map((n) => [team.lead, ...team.members].find((x) => x.name === n)).filter(Boolean).map(teamTile).join("")}</div>`).join("")
           : `<div class="team-grid"${fld("employeeContact.items")}>${[team.lead, ...team.members.slice(0, 3)].map(teamTile).join("")}</div>`}
-        <div class="contact-more">${tlink("View all team members", "#team", "", fld("link"))}</div>
+        <div class="contact-more">${tlink(t("View all team members"), "#team", "", fld("link"))}</div>
       </div>
     </div>`;
 

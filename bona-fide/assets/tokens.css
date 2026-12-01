@@ -1,0 +1,40 @@
+/* Bona Fide Wines — design tokens, taken from the live app (belmonte-bona-fide.vercel.app, Nov 2026):
+   colours from src/app/globals.css (@theme), type scale from the [data-domain="bona-fide"] block.
+   The two typefaces are the app's own font files (next/font "bona" and "global"); they are loaded from the
+   live app (served with Access-Control-Allow-Origin: *) and are not copied into this public repo. */
+@font-face { font-family: "bona"; src: url("https://belmonte-bona-fide.vercel.app/_next/static/media/246c5f77a67f6854-s.p.woff2") format("woff2"), url("https://belmonte-bona-fide.vercel.app/_next/static/media/4dd46fba3d519dfa-s.p.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "global"; src: url("https://belmonte-bona-fide.vercel.app/_next/static/media/c542cebc29004ca3-s.p.woff2") format("woff2"), url("https://belmonte-bona-fide.vercel.app/_next/static/media/69afecff0da6f51f-s.p.woff") format("woff"); font-weight: 500; font-style: normal; font-display: swap; }
+
+:root {
+  /* Brand colours (app theme: deep-purple and orange) */
+  --bona-fide-deep-purple: #400845;  /* header text, footer, menu, hero, primary buttons */
+  --bona-fide-orange: #F96339;       /* wordmark and logo on purple, menu links, accents */
+  --bona-fide-white: #FFFFFF;        /* page background */
+  --bona-fide-black: #000000;        /* body text, tile frames */
+  --bona-fide-grey: #EBEBEB;         /* newsletter panel */
+  --bona-fide-beige: #D9DACD;        /* app beige, available as a CMS background colour */
+
+  /* Derived */
+  --bona-fide-line: rgba(0, 0, 0, .14);
+  --bona-fide-line-strong: #000000;
+  --bona-fide-line-on-dark: rgba(255, 255, 255, .2);
+  --bona-fide-muted: #4D4D4D;
+
+  /* Typography: "bona" for headings, names and large text; "global" (500) for body and UI */
+  --bona-fide-font-display: "bona", Arial, sans-serif;
+  --bona-fide-font-sans: "global", Arial, sans-serif;
+
+  /* Type scale, as in the app: clamp(mobile, 5vw | 3vw, desktop) */
+  --bona-fide-display: clamp(32px, 5vw, 96px);
+  --bona-fide-h1: clamp(32px, 5vw, 72px);
+  --bona-fide-h2: clamp(28px, 5vw, 56px);
+  --bona-fide-h3: clamp(22px, 3vw, 40px);
+  --bona-fide-large: clamp(20px, 3vw, 24px);
+  --bona-fide-medium: clamp(16px, 2vw, 18px);
+  --bona-fide-body: 16px;
+  --bona-fide-small: 16px;
+  --bona-fide-caption: 12px;
+  --bona-fide-label: 12px;
+
+  --bona-fide-ease: cubic-bezier(.33, 0, .33, 1);
+}
