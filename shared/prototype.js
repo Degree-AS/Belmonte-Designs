@@ -636,6 +636,10 @@
         ${open ? `<h2>${t("Apply for this tender")}</h2>
         <p class="muted">${t("Send your offer to Core Beverages. You will get a copy by email.")}</p>
         <form class="tender-form" data-tender-form="${esc(x.slug)}">
+          <fieldset class="tf-radio wide"${fld("NEW FIELD: current or new producer")}><legend>${t("Do you already work with Core Beverages?")}</legend>
+            <label><input type="radio" name="supplier" value="current" required> <span>${t("Yes, we are a Core producer")}</span></label>
+            <label><input type="radio" name="supplier" value="new" required> <span>${t("No, we are a new producer")}</span></label>
+          </fieldset>
           ${field("producer", "Producer / winery", 'required autocomplete="organization"', true)}
           ${field("contact", "Contact person", 'required autocomplete="name"')}
           ${field("email", "Email", 'type="email" required autocomplete="email"')}
@@ -665,7 +669,7 @@
     const d = Object.fromEntries(new FormData(form));
     if (d.website) return; // honeypot filled: treat as spam, show nothing
     const files = [...form.querySelector('[name="sheet"]').files].map((f) => f.name);
-    const rows = [["Producer", d.producer], ["Contact", d.contact], ["Email", d.email], ["Phone", d.phone], ["Wine", d.wine], ["Country", d.country], ["Region", d.region], ["Vintage", d.vintage], ["Sugar", d.sugar && d.sugar + " g/l"], ["Ex-cellar price", d.price && "EUR " + d.price], ["Bottles", d.quantity], ["Notes", d.notes], ["Attachments", files.join(", ")]].filter(([, v]) => v);
+    const rows = [["Producer", d.producer], ["Core producer", d.supplier && (d.supplier === "new" ? "No, new producer" : "Yes, current producer")], ["Contact", d.contact], ["Email", d.email], ["Phone", d.phone], ["Wine", d.wine], ["Country", d.country], ["Region", d.region], ["Vintage", d.vintage], ["Sugar", d.sugar && d.sugar + " g/l"], ["Ex-cellar price", d.price && "EUR " + d.price], ["Bottles", d.quantity], ["Notes", d.notes], ["Attachments", files.join(", ")]].filter(([, v]) => v);
     // A brand can record the application (Core Studio keeps them for its inbox in the prototype)
     if (B.onTenderSubmit) B.onTenderSubmit({ tender: x, data: { ...d, website: undefined, sheet: undefined }, files });
     const done = form.nextElementSibling;
@@ -675,12 +679,19 @@
       <p>${esc(t("Core Beverages has received your offer for {tender}. A copy is on its way to {email}.").replace("{tender}", x.title).replace("{email}", d.email))}</p>
       <div class="proto-note"><b>Prototype: the email the app sends</b>
         <p>To: ${esc(TD.notify)} · Copy (receipt): ${esc(d.email)}</p>
-        <p>Subject: Tender application ${esc(x.ref)} ${esc(x.title)} — ${esc(d.producer)}</p>
+        <p>Subject: Tender application ${esc(x.ref)} ${esc(x.title)} — ${esc(d.producer)}${d.supplier === "new" ? " (new producer)" : ""}</p>
         <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
       </div>`;
     done.hidden = false;
     done.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // ---------- Brand extensions (prototype-only features of one brand, e.g. Core Bar) ----------
+  // brand.js or a brand script sets `extensions: [(api) => ({ routes, pages, parse, after })]`: routes are added to the
+  // prototype navigator, pages to the router; parse(hash) returns [route, slug] for the extension's own hashes, and
+  // after(route) runs after each render. Extensions add their own event listeners.
+  const EXT = (B.extensions || []).map((f) => f({ B, t, esc, cms, fld, I, tlink, introModule, counters, media, scene, bottle, productTile, W, P, kr, render: () => render(), applyDev: () => applyDev() }));
+  EXT.forEach((x) => Object.assign(pages, x.pages || {}));
 
   // Shared with design-system.html, which renders component previews from the same helpers.
   window.Proto = { I, wines, W, producers, articles, team, bottle, scene, portrait, meter, tlink, keyInfo, tileInfo, kr, productTile, articleTile, teamTile, counters, introModule, BLOCKS, producerImg, memberImg, media };
@@ -692,10 +703,12 @@
     ["producers", "Producers", "#producers"], ["producer", "Producer", "#pr." + B.demo.producer],
     ["articles", "Articles", "#articles"], ["article", "Article", "#a." + articles[0].slug], ["team", "Our team", "#team"], ["contact", "Contact", "#contact"],
     ...(TD ? [["tenders", "Tenders", "#tenders"], ["tender", "Tender", "#t." + TD.items[0].slug]] : []),
+    ...EXT.flatMap((x) => x.routes || []),
   ];
 
   function parse(hash) {
     const h = (hash || "").replace(/^#/, "");
+    for (const x of EXT) { const r = x.parse && x.parse(h); if (r) return r; }
     if (h.startsWith("p.")) return ["product", h.slice(2)];
     if (h.startsWith("pr.")) return ["producer", h.slice(3)];
     if (h.startsWith("a.")) return ["article", h.slice(2)];
@@ -733,6 +746,7 @@
     if (route === "products") renderList();
     if (route === "producers") renderProducers();
     if (route === "tenders") renderTenders();
+    EXT.forEach((x) => x.after && x.after(route));
     applyDev();
     window.scrollTo(0, 0);
   }
@@ -785,6 +799,7 @@
   document.addEventListener("submit", (e) => {
     e.preventDefault();
     if (e.target.matches("[data-tender-form]")) { submitTender(e.target); return; }
+    if (e.target.matches("[data-ext-form]")) return; // handled by a brand extension's own listener
     const done = e.target.querySelector(".done");
     if (done) done.hidden = false;
   });

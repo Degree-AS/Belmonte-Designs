@@ -182,6 +182,14 @@ front page, team, contact, links, producer and product texts. It edits a copy of
 and collects tender applications (engine hook `B.onTenderSubmit`). `B.protoLinks` adds links to the prototype
 navigator. See `core/DESIGN.md` for how it maps to Crystallize.
 
+Proposed 2026-12 (Core): **Core Bar** (`#bar`), a closed area for the trade with access requests, Studio approval,
+email-link login, recipes and courses/events with sign-up. Its code is `core/assets/core-bar.js` (loaded by
+`core/index.html` after `cms-overrides.js`), its content `trade` in `core/assets/brand.js`; members, sign-ups and the
+session are in localStorage, shared with Studio. It plugs into the engine through `B.extensions: [(api) => ({ routes,
+pages, parse, after })]`, a generic hook for one brand's prototype-only pages (`api` has the engine helpers; forms
+marked `data-ext-form` are left to the extension). Prefer this hook over adding brand-specific features to the
+engine.
+
 Brand data options (no app change, just data or wording): `wines[].volume` (default "0,75 L"), `wines[].sugar`
 (the product table's sugar row; otherwise guessed from the sweetness meter), `vm: ""` for a product not at
 Vinmonopolet (no number or GTIN row), bottle `shape:

@@ -92,6 +92,20 @@
   .pill.draft { border-style: dashed; }
   .pill.new { background: var(--amber); border-color: var(--amber); }
   .pill.closed { color: var(--slate); border-color: var(--slate); }
+  .pill.waiting { background: var(--amber); border-color: var(--amber); }
+  .pill.active { background: var(--ink); color: var(--mist); }
+  .pill.invited { border-style: dashed; }
+  .flags { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .flag { padding: 2px 7px; font-size: 11px; font-weight: 600; background: #FBE3DE; color: #8A2E1F; }
+  .flag.ok { background: #E3F1E5; color: #1F6B32; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 14px; border-bottom: 1px solid var(--ink); }
+  .tabs a { padding: 9px 14px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; }
+  .tabs a.on { background: var(--chalk); border-color: var(--ink); }
+  .tabs a span { color: var(--slate); font-weight: 500; }
+  .log { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+  .log li { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+  .log li span:first-child { color: var(--slate); }
+  .mailnote { display: grid; gap: 8px; padding: 14px 16px; border: 1px dashed #E8590C; background: #fff; font-size: 13px; }
   .tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
   .tools input, .tools select { padding: 9px 12px; border: 1px solid var(--ink); background: #fff; min-width: 220px; }
   .empty { padding: 28px 18px; color: var(--slate); text-align: center; }
@@ -107,6 +121,7 @@
   .f input[type=text], .f input[type=email], .f input[type=number], .f input[type=date], .f input[type=url], .f select, .f textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 0; background: #fff; }
   .f input:focus, .f select:focus, .f textarea:focus, .rte .ed:focus { outline: 2px solid var(--amber); outline-offset: 0; }
   .f textarea { min-height: 110px; resize: vertical; }
+  .f input[type=color] { width: 64px; height: 40px; padding: 2px; border: 1px solid var(--ink); background: #fff; }
   .f.locked input, .f.locked textarea { background: transparent; border-style: dashed; color: var(--slate); }
   .lock { font-size: 11px; font-weight: 600; color: var(--slate); }
   .rte { border: 1px solid var(--ink); background: #fff; }
@@ -166,6 +181,10 @@
     <a href="#news" data-nav="news">News</a>
     <a href="#tenders" data-nav="tenders">Tenders</a>
     <a href="#applications" data-nav="applications">Applications <span class="count" data-count-new></span></a>
+    <div class="grp">Core Bar</div>
+    <a href="#members" data-nav="members">Members <span class="count" data-count-members></span></a>
+    <a href="#recipes" data-nav="recipes">Recipes</a>
+    <a href="#events" data-nav="events">Courses &amp; events</a>
     <div class="grp">Pages</div>
     <a href="#front" data-nav="front">Front page</a>
     <a href="#team" data-nav="team">Team</a>
@@ -197,6 +216,9 @@
   "use strict";
   const BASE = window.BRAND;
   const KEY = "core-studio-v1", APPS = "core-studio-applications";
+  // Core Bar: members, sign-ups and the site session (shared with assets/core-bar.js on the prototype site)
+  const MEM = "core-bar-members", SIGN = "core-bar-signups", SESSION = "core-bar-session";
+  const TR = BASE.trade || { recipes: [], events: [], intro: { label: "Core Bar", lead: "", body: [] } };
   const clone = (x) => JSON.parse(JSON.stringify(x ?? null));
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -231,6 +253,10 @@
       contact: s.contact || clone(BASE.contact),
       producers: s.producers || {},
       wines: s.wines || {},
+      recipes: s.recipes || clone(TR.recipes).map((x) => ({ status: "published", ...x })),
+      events: s.events || clone(TR.events).map((x) => ({ status: "published", ...x })),
+      barNotify: s.barNotify || TR.notify || "",
+      barIntro: s.barIntro || clone(TR.intro),
     };
   }
   function save(msg, view) {
@@ -241,6 +267,10 @@
   }
   const apps = () => read(APPS) || [];
   const saveApps = (list) => { try { localStorage.setItem(APPS, JSON.stringify(list)); } catch (e) { toast("Not saved: storage is full."); } };
+  const members = () => read(MEM) || clone(TR.sampleMembers || []);
+  const saveMembers = (list) => { try { localStorage.setItem(MEM, JSON.stringify(list)); } catch (e) { toast("Not saved: storage is full."); } };
+  const signups = () => read(SIGN) || clone(TR.sampleSignups || []);
+  const saveSignups = (list) => { try { localStorage.setItem(SIGN, JSON.stringify(list)); } catch (e) { toast("Not saved: storage is full."); } };
   load();
 
   const people = () => [S.team.lead, ...S.team.members];
@@ -277,7 +307,7 @@
         <div class="ed" contenteditable="true" data-k="${f.key}" data-rich>${value || "<p></p>"}</div></div>${hint}</div>`;
     if (f.type === "image") return `<div class="f wide">${head}<div class="img-field" data-img="${f.key}">${value ? `<img src="${esc(value)}" alt="">` : `<span class="ph">No image</span>`}
         <label class="btn sm">Upload image<input type="file" accept="image/*" data-upload="${f.key}" hidden></label>${value ? `<button type="button" class="btn ghost sm" data-clear-img="${f.key}">Remove</button>` : ""}</div><input type="hidden" data-k="${f.key}" value="${esc(value)}">${hint}</div>`;
-    if (f.type === "select") return `<div class="f${wide}">${head}<select id="${id}" data-k="${f.key}">${f.options.map((o) => `<option ${o === value ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>${hint}</div>`;
+    if (f.type === "select") return `<div class="f${wide}">${head}<select id="${id}" data-k="${f.key}">${f.options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`; }).join("")}</select>${hint}</div>`;
     if (f.type === "check") return `<div class="f${wide}"><label class="check"><input type="checkbox" data-k="${f.key}" ${value ? "checked" : ""}> ${esc(f.label)}</label>${fmap(f.map)}${hint}</div>`;
     return `<div class="f${wide}">${head}<input id="${id}" type="${f.type || "text"}" data-k="${f.key}" value="${esc(value)}" ${f.required ? "required" : ""} ${f.step ? `step="${f.step}"` : ""}>${hint}</div>`;
   }
@@ -323,12 +353,12 @@
     const list = apps();
     const fresh = list.filter((a) => a.status === "new");
     const open = S.tenders.filter((x) => x.status !== "draft" && tenderOpen(x));
-    return `${head(`${greet}, ${sabrina.name.split(" ")[0]}`, "Here is what is happening on corebeverages.no.", `<a class="btn primary" href="#news/new">Write news</a><a class="btn" href="#tenders/new">New tender</a>`)}
+    return `${head(`${greet}, ${sabrina.name.split(" ")[0]}`, "Here is what is happening on corebeverages.no.", `<a class="btn primary" href="#news/new">Write news</a><a class="btn" href="#tenders/new">New tender</a><a class="btn" href="#recipes/new">New recipe</a>`)}
       <div class="stats">
         <a class="stat" href="#applications"><b>${fresh.length}</b><span>New applications</span></a>
         <a class="stat" href="#tenders"><b>${open.length}</b><span>Open tenders</span></a>
         <a class="stat" href="#news"><b>${S.articles.filter((a) => a.status !== "draft").length}</b><span>Published news</span></a>
-        <a class="stat" href="#team"><b>${people().length}</b><span>People on the team page</span></a>
+        <a class="stat" href="#members"><b>${members().filter((m) => m.status === "pending").length}</b><span>Core Bar requests waiting</span></a>
       </div>
       <div class="grid2">
         <section class="panel"><h2>Latest applications</h2>
@@ -337,6 +367,12 @@
         <section class="panel"><h2>Tenders closing soon</h2>
           ${open.length ? `<div class="list">${open.sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 5).map(tenderRow).join("")}</div>` : `<p class="hint">No open tenders.</p>`}
           <a class="btn sm" href="#tenders" style="justify-self:start">All tenders</a></section>
+        <section class="panel"><h2>Core Bar: waiting for approval</h2>
+          ${members().some((m) => m.status === "pending") ? `<div class="list">${members().filter((m) => m.status === "pending").slice(0, 5).map(memberRow).join("")}</div>` : `<p class="hint">No requests waiting.</p>`}
+          <a class="btn sm" href="#members" style="justify-self:start">All members</a></section>
+        <section class="panel"><h2>Next courses and events</h2>
+          ${S.events.some((e) => e.status !== "draft" && e.date >= today()) ? `<div class="list">${S.events.filter((e) => e.status !== "draft" && e.date >= today()).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4).map(eventRow).join("")}</div>` : `<p class="hint">Nothing planned.</p>`}
+          <a class="btn sm" href="#events" style="justify-self:start">All courses and events</a></section>
       </div>
       <div class="note" style="margin-top:20px">In the finished app, <b>Publish</b> updates corebeverages.no within a minute, and Studio signs you in with your Core account. In this prototype, your changes are kept in this browser and shown on the <a href="index.html" target="_blank" rel="noopener">prototype website</a>.</div>`;
   };
@@ -418,25 +454,214 @@
   };
 
   // Applications (from the tender form)
-  const appRow = (a) => `<a class="row" href="#applications/${esc(a.id)}"><span><span class="t">${esc(a.producer)} — ${esc(a.wine)}</span><br><span class="s">${esc(a.ref)} ${esc(a.title)} · ${fmtTime(a.at)}</span></span><span class="r"><span class="s">EUR ${esc(a.price)} · ${esc(a.quantity)} btl</span>${pill(a.status)}</span></a>`;
+  const supplierText = (a) => a.supplier === "new" ? "New producer" : a.supplier === "current" ? "Current producer" : "";
+  const appRow = (a) => `<a class="row" href="#applications/${esc(a.id)}"><span><span class="t">${esc(a.producer)} — ${esc(a.wine)}</span><br><span class="s">${esc(a.ref)} ${esc(a.title)} · ${fmtTime(a.at)}${supplierText(a) ? " · " + supplierText(a) : ""}</span></span><span class="r"><span class="s">EUR ${esc(a.price)} · ${esc(a.quantity)} btl</span>${pill(a.status)}</span></a>`;
   V.applications = (q) => {
-    const tender = new URLSearchParams(q || "").get("tender") || "";
-    const list = apps().filter((a) => !tender || a.tender === tender);
-    return `${head("Applications", "Offers from producers, sent from the tender pages. Each one is also emailed to " + (S.notify || "Core") + ".", `<button class="btn" data-export ${list.length ? "" : "disabled"}>Export CSV</button>`)}
+    const p = new URLSearchParams(q || "");
+    const tender = p.get("tender") || "", who = p.get("producer") || "";
+    const list = apps().filter((a) => (!tender || a.tender === tender) && (!who || a.supplier === who));
+    const query = (k, v) => { const n = new URLSearchParams(q || ""); v ? n.set(k, v) : n.delete(k); return n.toString() ? "#applications?" + n : "#applications"; };
+    return `${head("Applications", "Offers from new and current producers, sent from the tender pages. Each one is also emailed to " + (S.notify || "Core") + ".", `<button class="btn" data-export ${list.length ? "" : "disabled"}>Export CSV</button>`)}
       ${map("NEW: tender applications (server action → email; optional list in the app’s database)")}
-      <div class="tools"><select data-app-filter><option value="">All tenders</option>${S.tenders.map((x) => `<option value="${esc(x.slug)}" ${x.slug === tender ? "selected" : ""}>${esc(x.ref)} ${esc(x.title)}</option>`).join("")}</select></div>
-      <div class="list">${list.map(appRow).join("") || `<p class="empty">No applications yet. Try it: open a tender on the <a href="index.html#tenders" target="_blank" rel="noopener">website</a> and send the form.</p>`}</div>`;
+      <div class="tools"><select data-app-filter><option value="${esc(query("tender", ""))}">All tenders</option>${S.tenders.map((x) => `<option value="${esc(query("tender", x.slug))}" ${x.slug === tender ? "selected" : ""}>${esc(x.ref)} ${esc(x.title)}</option>`).join("")}</select>
+        <select data-app-filter><option value="${esc(query("producer", ""))}">New and current producers</option><option value="${esc(query("producer", "new"))}" ${who === "new" ? "selected" : ""}>New producers</option><option value="${esc(query("producer", "current"))}" ${who === "current" ? "selected" : ""}>Current producers</option></select></div>
+      <div class="list">${list.length ? list.map(appRow).join("") : apps().length ? `<p class="empty">No applications match these filters.</p>` : `<p class="empty">No applications yet. Try it: open a tender on the <a href="index.html#tenders" target="_blank" rel="noopener">website</a> and send the form.</p>`}</div>`;
   };
   V.applicationView = (id) => {
     const a = apps().find((x) => x.id === id);
     if (!a) return notFound("applications");
     if (a.status === "new") { const l = apps(); l.find((x) => x.id === id).status = "read"; saveApps(l); a.status = "read"; }
-    const rows = [["Tender", `${a.ref} ${a.title}`], ["Received", fmtTime(a.at)], ["Producer / winery", a.producer], ["Contact person", a.contact], ["Email", a.email], ["Phone", a.phone], ["Wine", a.wine], ["Country", a.country], ["Region", a.region], ["Vintage", a.vintage], ["Sugar", a.sugar && a.sugar + " g/l"], ["Ex-cellar price", a.price && "EUR " + a.price + " per bottle"], ["Available bottles", a.quantity], ["Attachments", (a.files || []).join(", ")], ["Notes", a.notes]].filter(([, v]) => v);
+    const rows = [["Tender", `${a.ref} ${a.title}`], ["Received", fmtTime(a.at)], ["Producer / winery", a.producer], ["Works with Core", supplierText(a) && (a.supplier === "new" ? "No, new producer" : "Yes, current producer")], ["Contact person", a.contact], ["Email", a.email], ["Phone", a.phone], ["Wine", a.wine], ["Country", a.country], ["Region", a.region], ["Vintage", a.vintage], ["Sugar", a.sugar && a.sugar + " g/l"], ["Ex-cellar price", a.price && "EUR " + a.price + " per bottle"], ["Available bottles", a.quantity], ["Attachments", (a.files || []).join(", ")], ["Notes", a.notes]].filter(([, v]) => v);
     return `${head(`${a.producer} — ${a.wine}`, "", `<a class="btn primary" href="mailto:${esc(a.email)}?subject=${encodeURIComponent(`Your offer for ${a.ref} ${a.title}`)}">Reply by email</a>`)}
       <div class="editor"><div class="panel app-detail"><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
       <aside class="side-panel"><div class="panel"><span class="lbl" style="font-weight:600">Status</span>
         ${["read", "shortlisted", "declined", "handled"].map((s) => `<label class="check"><input type="radio" name="st" value="${s}" ${a.status === s ? "checked" : ""} data-app-status="${esc(a.id)}"> ${pill(s)}</label>`).join("")}
         <button class="btn danger" data-app-delete="${esc(a.id)}">Delete</button></div></aside></div>`;
+  };
+
+  // ---------- Core Bar: members (Crystallize customers), recipes and events (new shapes) ----------
+  const PRIVATE_MAIL = /@(gmail|googlemail|hotmail|outlook|live|icloud|me|yahoo|online)\./i;
+  const memberState = (m) => m.status === "pending" ? "waiting" : m.status === "approved" ? (m.activated ? "active" : "invited") : m.status;
+  const MSTATE = { waiting: "Waiting", active: "Active", invited: "Not activated", declined: "Declined", closed: "Closed" };
+  const mpill = (m) => `<span class="pill ${memberState(m)}">${MSTATE[memberState(m)]}</span>`;
+  const flags = (m) => {
+    const out = [];
+    if (m.brreg) {
+      out.push(m.brreg.hospitality ? ["ok", "Hospitality business"] : ["", "Not a hospitality code"]);
+      if (!m.brreg.active) out.push(["", "Company not active"]);
+    } else out.push(["", "Not found in Brønnøysund"]);
+    if (PRIVATE_MAIL.test(m.email)) out.push(["", "Private email"]);
+    return `<span class="flags">${out.map(([c, t]) => `<span class="flag ${c}">${esc(t)}</span>`).join("")}</span>`;
+  };
+  const memberRow = (m) => `<a class="row" href="#members/${esc(m.id)}"><span><span class="t">${esc(m.name)} — ${esc(m.company)}</span><br><span class="s">${esc(m.role)} · ${esc(m.email)} · ${fmtTime(m.at)}</span></span><span class="r">${m.status === "pending" ? flags(m) : ""}${mpill(m)}</span></a>`;
+  let lastMail = null; // the email the app would send after an action, shown once on the next render
+
+  V.members = (q) => {
+    const tab = new URLSearchParams(q || "").get("tab") || "waiting";
+    const all = members();
+    const TABS = [["waiting", "Waiting"], ["active", "Active"], ["invited", "Not activated"], ["declined", "Declined"], ["closed", "Closed"], ["all", "All"]];
+    const list = all.filter((m) => tab === "all" || memberState(m) === tab);
+    return `${head("Core Bar members", "People in bars, restaurants and hotels who have asked for access to Core Bar. Approve, decline or close their accounts here.", `<button class="btn" data-export-members ${all.length ? "" : "disabled"}>Export CSV</button>`)}
+      ${map("Crystallize customers (Core API: createCustomer / updateCustomer), status in customer meta: pending, approved, declined, closed")}
+      <div class="tabs">${TABS.map(([k, l]) => `<a href="#members?tab=${k}" class="${k === tab ? "on" : ""}">${l} <span>${k === "all" ? all.length : all.filter((m) => memberState(m) === k).length}</span></a>`).join("")}</div>
+      <div class="tools"><input type="search" placeholder="Search name, workplace or email" data-filter=".list .row"></div>
+      <div class="list">${list.map(memberRow).join("") || `<p class="empty">${tab === "waiting" ? "No requests waiting. New requests come from “Apply for access” on the Core Bar page." : "Nobody here."}</p>`}</div>
+      <div class="panel" style="margin-top:20px" data-editor="bar-settings"><h2>Settings</h2>
+        <div class="form" style="border:0;padding:0;background:none">${field({ key: "notify", label: "New requests are emailed to", type: "email", required: true, map: "core-bar (folder) › notifyEmail (NEW)" }, S.barNotify)}
+        ${field({ key: "lead", label: "Page headline (public)", map: "core-bar › introModule › intro" }, S.barIntro.lead)}
+        ${field({ key: "body", label: "Page introduction (public)", type: "textarea", map: "core-bar › introModule › body" }, (S.barIntro.body || []).join("\n\n"))}</div>
+        <button class="btn dark" data-save-bar-settings style="justify-self:start">Save settings</button></div>`;
+  };
+
+  V.memberView = (id) => {
+    const m = members().find((x) => x.id === id);
+    if (!m) return notFound("members");
+    const st = memberState(m);
+    const mine = signups().filter((s) => s.member === m.id).map((s) => S.events.find((e) => e.slug === s.event)).filter(Boolean);
+    const rows = [["Name", m.name], ["Work email", m.email], ["Workplace", m.company], ["Organisation number", m.orgnr === "sample" ? "— (sample member)" : m.orgnr], ["Role", m.role], ["Requested", fmtTime(m.at)], ["Last login", m.lastLogin ? fmtTime(m.lastLogin) : ""], ["Closed because", m.status === "closed" ? m.closedReason : ""]].filter(([, v]) => v);
+    const mail = lastMail && lastMail.id === m.id ? lastMail : null;
+    lastMail = null;
+    const actions = {
+      waiting: `<button class="btn primary" data-member="approve">Approve</button><button class="btn" data-member="decline">Decline</button>`,
+      invited: `<button class="btn" data-member="resend">Send the activation email again</button>${closeForm()}`,
+      active: closeForm(),
+      declined: `<button class="btn primary" data-member="approve">Approve after all</button><button class="btn danger" data-member="delete">Delete for good</button>`,
+      closed: `<button class="btn primary" data-member="reopen">Reopen account</button><button class="btn danger" data-member="delete">Delete for good</button>`,
+    }[st];
+    return `${head(m.name, `${m.role} at ${m.company}`, mpill(m))}
+      <div class="editor" data-member-id="${esc(m.id)}">
+        <div style="display:grid;gap:16px;align-content:start">
+          ${mail ? `<div class="mailnote"><b>Prototype: the email the app sends now</b><span>To: ${esc(m.email)} · Subject: ${esc(mail.subject)}</span>${mail.link ? `<a class="btn sm" href="${esc(mail.link)}" target="_blank" rel="noopener" style="justify-self:start">${esc(mail.linkText)} ↗</a>` : ""}</div>` : ""}
+          <div class="panel app-detail"><h2>Details</h2><dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+          <div class="panel"><h2>Brønnøysund Register Centre</h2>
+            ${m.brreg ? `<p><b>${esc(m.brreg.name)}</b><br><span class="hint">${esc(m.brreg.nace || "No industry code")} · ${m.brreg.active ? "active" : "not active"}</span></p>` : `<p class="hint">The organisation number was not found, or could not be checked when the request was sent.</p>`}
+            ${flags(m)}
+            ${m.orgnr && m.orgnr !== "sample" ? `<a class="btn sm" href="https://virksomhet.brreg.no/nb/oppslag/enheter/${esc(m.orgnr)}" target="_blank" rel="noopener" style="justify-self:start">Open in Brønnøysund ↗</a>` : ""}
+            ${fmap("App: looked up in data.brreg.no when the request is sent; NACE 55 and 56 = hospitality")}</div>
+          ${mine.length ? `<div class="panel"><h2>Signed up for</h2><div class="list">${mine.map((e) => `<a class="row" href="#events/${esc(e.slug)}"><span class="t">${esc(e.title)}</span><span class="s">${fmtDate(e.date)}</span></a>`).join("")}</div></div>` : ""}
+          ${(m.log || []).length ? `<div class="panel"><h2>History</h2><ul class="log">${m.log.map(([at, t]) => `<li><span>${fmtTime(at)}</span><span>${esc(t)}</span></li>`).join("")}</ul></div>` : ""}
+        </div>
+        <aside class="side-panel"><div class="panel"><span class="lbl" style="font-weight:600">Access</span>${actions}</div>
+          <div class="note">${{ waiting: "Approving sends the member an email with a link to activate the account.", invited: "Approved. The member has not used the activation link yet.", active: "Close the account when someone no longer works in the trade or at the workplace. They are logged out at once.", declined: "Declined requests can be approved later, or deleted.", closed: "Reopening lets the member log in again with an email link." }[st]}</div></aside>
+      </div>`;
+  };
+  function closeForm() {
+    return `<label class="f" style="gap:6px"><span class="lbl" style="font-size:13px;font-weight:600">Reason for closing</span><select data-close-reason style="padding:9px 10px;border:1px solid var(--ink);background:#fff">${["No longer works in the trade", "No longer works at the workplace", "At the member’s request", "Other"].map((r) => `<option>${esc(r)}</option>`).join("")}</select></label><button class="btn danger" data-member="close">Close account</button>`;
+  }
+  function memberAction(id, action, reason) {
+    const list = members();
+    const m = list.find((x) => x.id === id);
+    if (!m) return;
+    const log = (t) => (m.log = m.log || []).push([new Date().toISOString(), `${t} (${sabrina.name.split(" ")[0]})`]);
+    const tok = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    if (action === "approve") {
+      m.status = "approved"; m.activated = false; m.activationToken = tok(); log("Approved");
+      lastMail = { id, subject: "Your Core Bar account is approved: activate it here", link: `index.html#bar-activate.${m.activationToken}`, linkText: "Open the activation link (as the member)" };
+    }
+    if (action === "resend") { m.activationToken = m.activationToken || tok(); log("Activation email sent again"); lastMail = { id, subject: "Activate your Core Bar account", link: `index.html#bar-activate.${m.activationToken}`, linkText: "Open the activation link (as the member)" }; }
+    if (action === "decline") { m.status = "declined"; log("Declined"); lastMail = { id, subject: "Your request for Core Bar" }; }
+    if (action === "close") { m.status = "closed"; m.closedReason = reason; m.loginToken = null; log(`Closed: ${reason}`); lastMail = { id, subject: "Your Core Bar account has been closed" }; }
+    if (action === "reopen") { m.status = "approved"; m.closedReason = ""; log("Reopened"); lastMail = { id, subject: "Your Core Bar account is open again" }; }
+    if (action === "delete") {
+      if (!confirm("Delete this person and their sign-ups for good?")) return;
+      saveMembers(list.filter((x) => x.id !== id));
+      saveSignups(signups().filter((s) => s.member !== id));
+      toast("Deleted."); location.hash = "#members"; return;
+    }
+    saveMembers(list);
+    toast({ approve: "Approved. The activation email is sent.", resend: "Activation email sent again.", decline: "Declined. The applicant is told by email.", close: "Account closed. The member is logged out.", reopen: "Account reopened." }[action]);
+    render();
+  }
+
+  // Recipes (proposed shape: recipe)
+  const GLASS_OPTS = [["coupe", "Coupe"], ["nick", "Nick & Nora"], ["rocks", "Rocks"], ["highball", "Highball"], ["flute", "Flute"]];
+  const recipeRow = (r) => `<a class="row" href="#recipes/${esc(r.slug)}"><span class="rowx">${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="">` : `<span class="thumb" style="background:${esc(r.color || "#C98A3A")}"></span>`}<span><span class="t">${esc(r.title)}</span><br><span class="s">${esc(r.category)} · ${esc(r.ingredients.filter((x) => x[2]).map((x) => x[1]).join(", ") || "no products linked")}</span></span></span><span class="r">${pill(r.status || "published")}</span></a>`;
+  V.recipes = () => `${head("Recipes", "Cocktail recipes for Core Bar members. Only logged-in members see them.", `<a class="btn primary" href="#recipes/new">New recipe</a>`)}
+    ${map("/core/core-bar/recipes › recipe — NEW shape (title, category, image, glass, method, garnish, intro, ingredients with product relations, steps, tip)")}
+    <div class="tools"><input type="search" placeholder="Search recipes" data-filter=".list .row"></div>
+    <div class="list">${S.recipes.map(recipeRow).join("") || `<p class="empty">No recipes yet.</p>`}</div>`;
+  const RECIPE_FIELDS = [
+    { key: "title", label: "Name", required: true, wide: true, map: "recipe › title" },
+    { key: "category", label: "Category", type: "select", options: ["Classic", "Signature", "Long drink", "Low ABV", "Seasonal", "Alcohol-free"], map: "recipe › category" },
+    { key: "glass", label: "Glass", type: "select", options: GLASS_OPTS, map: "recipe › glass" },
+    { key: "method", label: "Method", type: "select", options: ["Shake", "Stir", "Build", "Blend", "Throw"], map: "recipe › method" },
+    { key: "garnish", label: "Garnish", optional: true, map: "recipe › garnish" },
+    { key: "intro", label: "Short introduction", type: "textarea", map: "recipe › intro" },
+    { key: "ingredients", label: "Ingredients (one per line: amount | ingredient)", type: "textarea", required: true, hint: "Products from our range are linked to their product page automatically, e.g. “60 ml | Barsol Pisco Quebranta”.", map: "recipe › ingredients (paragraph: amount, text, product relation)" },
+    { key: "steps", label: "Method (one step per line)", type: "textarea", required: true, map: "recipe › steps" },
+    { key: "tip", label: "Bar tip", optional: true, type: "textarea", map: "recipe › tip" },
+    { key: "photo", label: "Photo", optional: true, type: "image", hint: "Without a photo the site shows a drawn glass in the drink’s colour.", map: "recipe › image" },
+    { key: "color", label: "Drink colour (for the drawing)", type: "color", map: "prototype only" },
+  ];
+  const productBySlug = (s) => BASE.wines.find((w) => w.slug === s);
+  const parseIngredients = (text) => paras(text).map((line) => {
+    const [a, ...rest] = line.split("|");
+    const [amt, name] = rest.length ? [a.trim(), rest.join("|").trim()] : ["", a.trim()];
+    const low = name.toLowerCase();
+    const p = BASE.wines.find((w) => w.name.toLowerCase() === low) || BASE.wines.slice().sort((x, y) => y.name.length - x.name.length).find((w) => low.includes(w.name.toLowerCase()));
+    return p ? [amt, name, p.slug] : [amt, name];
+  });
+  V.recipeEdit = (slug) => {
+    const isNew = slug === "new";
+    const r = isNew ? { title: "", category: "Classic", glass: "rocks", method: "Shake", garnish: "", intro: "", ingredients: [], steps: [], tip: "", color: "#C98A3A", status: "draft" } : S.recipes.find((x) => x.slug === slug);
+    if (!r) return notFound("recipes");
+    const val = (k) => k === "ingredients" ? r.ingredients.map(([a, n]) => (a ? `${a} | ${n}` : n)).join("\n") : k === "steps" ? r.steps.join("\n") : r[k];
+    const linked = r.ingredients.filter((x) => x[2] && productBySlug(x[2]));
+    return `${head(isNew ? "New recipe" : r.title, "", isNew ? "" : `<a class="btn" href="index.html#bar-recipe.${esc(r.slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+      <div class="editor" data-editor="recipe" data-slug="${esc(isNew ? "" : r.slug)}">
+        <div class="form">${RECIPE_FIELDS.map((f) => field(f, val(f.key))).join("")}</div>
+        <aside class="side-panel"><div class="panel"><div class="meta-list"><div><span>Status</span>${pill(r.status || "published")}</div><div><span>Visible to</span><span>Logged-in members</span></div></div>
+          <button class="btn primary" data-save="publish">${r.status === "draft" || isNew ? "Publish" : "Update"}</button>
+          <button class="btn" data-save="draft">${r.status === "draft" || isNew ? "Save draft" : "Unpublish (draft)"}</button>
+          ${isNew ? "" : `<button class="btn danger" data-delete>Delete</button>`}</div>
+          ${linked.length ? `<div class="panel"><span class="lbl" style="font-weight:600">Linked products</span>${linked.map((x) => `<span class="hint">${esc(productBySlug(x[2]).name)}</span>`).join("")}</div>` : ""}</aside>
+      </div>`;
+  };
+
+  // Courses & events (proposed shape: event) with sign-ups
+  const eventRow = (e) => { const n = signups().filter((s) => s.event === e.slug).length; return `<a class="row" href="#events/${esc(e.slug)}"><span><span class="t">${esc(e.title)}</span><br><span class="s">${esc(e.kind)} · ${fmtDate(e.date)} · ${esc(e.city)}</span></span><span class="r"><span class="s">${e.signup ? `${n}${e.capacity ? ` of ${e.capacity}` : ""} signed up` : "By invitation"}</span>${pill(e.status === "draft" ? "draft" : e.date < today() ? "closed" : "published")}</span></a>`; };
+  V.events = () => {
+    const up = S.events.filter((e) => e.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+    const past = S.events.filter((e) => e.date < today()).sort((a, b) => b.date.localeCompare(a.date));
+    return `${head("Courses & events", "Courses, masterclasses and events for Core Bar members. Members sign up on the site; you see who is coming here.", `<a class="btn primary" href="#events/new">New course or event</a>`)}
+      ${map("/core/core-bar/events › event — NEW shape (kind, title, date, time, city, place, host, summary, body, signup, capacity, signupBy); sign-ups: customer ↔ event (app database or customer meta)")}
+      <div class="list">${up.map(eventRow).join("") || `<p class="empty">Nothing planned.</p>`}</div>
+      ${past.length ? `<h2 style="font-size:18px;margin:28px 0 12px">Past</h2><div class="list">${past.map(eventRow).join("")}</div>` : ""}`;
+  };
+  const EVENT_FIELDS = [
+    { key: "title", label: "Title", required: true, wide: true, map: "event › title" },
+    { key: "kind", label: "Type", type: "select", options: ["Course", "Masterclass", "Tasting", "Event"], map: "event › kind" },
+    { key: "city", label: "City", required: true, map: "event › city" },
+    { key: "date", label: "Date", type: "date", required: true, map: "event › date" },
+    { key: "time", label: "Time", optional: true, hint: "e.g. 14:00–16:00", map: "event › time" },
+    { key: "place", label: "Place", optional: true, wide: true, hint: "Shown to members. You can keep the exact address for the confirmation email.", map: "event › place" },
+    { key: "host", label: "Hosted by", optional: true, wide: true, map: "event › host" },
+    { key: "summary", label: "Summary (on the list)", type: "textarea", required: true, map: "event › summary" },
+    { key: "body", label: "About the event", type: "rich", map: "event › body" },
+    { key: "signup", label: "Members can sign up on the site", type: "check", map: "event › signup" },
+    { key: "capacity", label: "Number of places", optional: true, type: "number", hint: "Leave empty for no limit.", map: "event › capacity" },
+    { key: "signupBy", label: "Sign up by", optional: true, type: "date", map: "event › signupBy" },
+  ];
+  V.eventEdit = (slug) => {
+    const isNew = slug === "new";
+    const e = isNew ? { title: "", kind: "Course", city: "Oslo", date: "", time: "", place: "", host: "", summary: "", body: "", signup: true, capacity: 20, signupBy: "", status: "draft" } : S.events.find((x) => x.slug === slug);
+    if (!e) return notFound("events");
+    const list = isNew ? [] : signups().filter((s) => s.event === e.slug).map((s) => ({ ...s, m: members().find((m) => m.id === s.member) })).filter((s) => s.m);
+    const emails = list.map((s) => s.m.email).join(",");
+    return `${head(isNew ? "New course or event" : e.title, "", isNew ? "" : `<a class="btn" href="index.html#bar-event.${esc(e.slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+      <div class="editor" data-editor="event" data-slug="${esc(isNew ? "" : e.slug)}">
+        <div style="display:grid;gap:16px;align-content:start">
+          <div class="form">${EVENT_FIELDS.map((f) => field(f, e[f.key])).join("")}</div>
+          ${isNew ? "" : `<div class="panel"><h2>Signed up (${list.length}${e.capacity ? ` of ${e.capacity}` : ""})</h2>
+            ${list.length ? `<div class="list">${list.map((s) => `<div class="row"><span><a class="t" href="#members/${esc(s.m.id)}">${esc(s.m.name)}</a> <span class="s">· ${esc(s.m.company)} · ${esc(s.m.role)}</span><br><span class="s">${esc(s.m.email)} · ${fmtTime(s.at)}${s.note ? ` · “${esc(s.note)}”` : ""}</span></span><span class="r"><button class="btn sm danger" data-unsign="${esc(s.member)}" aria-label="Remove">×</button></span></div>`).join("")}</div>
+              <div class="actions"><a class="btn sm" href="mailto:?bcc=${esc(emails)}&subject=${encodeURIComponent(e.title)}">Email everyone (BCC)</a><button class="btn sm" data-export-signups>Export list (CSV)</button></div>` : `<p class="hint">${e.signup ? "Nobody has signed up yet." : "Sign-up is off: this event is by invitation."}</p>`}</div>`}
+        </div>
+        <aside class="side-panel"><div class="panel"><div class="meta-list"><div><span>Status</span>${pill(e.status === "draft" ? "draft" : e.date && e.date < today() ? "closed" : "published")}</div><div><span>Visible to</span><span>Logged-in members</span></div></div>
+          <button class="btn primary" data-save="publish">${e.status === "draft" || isNew ? "Publish" : "Update"}</button>
+          <button class="btn" data-save="draft">${e.status === "draft" || isNew ? "Save draft" : "Unpublish (draft)"}</button>
+          ${isNew ? "" : `<button class="btn danger" data-delete>Delete</button>`}</div>
+          <div class="note">Members get a confirmation email with a calendar invitation when they sign up. You do not get an email for each sign-up: the list is here.</div></aside>
+      </div>`;
   };
 
   // Team (team-members › employee) and the main contacts (contact › employeeList)
@@ -496,7 +721,7 @@
     }).join("")}</div>`;
 
   // Menu & links (layout › header, footer)
-  const PAGES = () => [["Home", "#home"], ["Producers", "#producers"], ["Our selection", "#products"], ["Tenders", "#tenders"], ["News", "#articles"], ["Our team", "#team"], ["Contact", "#contact"], ...S.articles.filter((a) => a.status !== "draft").map((a) => [`News: ${a.title}`, `#a.${a.slug}`]), ...S.tenders.filter((x) => x.status !== "draft").map((x) => [`Tender: ${x.title}`, `#t.${x.slug}`])];
+  const PAGES = () => [["Home", "#home"], ["Producers", "#producers"], ["Our selection", "#products"], ["Tenders", "#tenders"], ["News", "#articles"], ["Core Bar", "#bar"], ["Our team", "#team"], ["Contact", "#contact"], ...S.articles.filter((a) => a.status !== "draft").map((a) => [`News: ${a.title}`, `#a.${a.slug}`]), ...S.tenders.filter((x) => x.status !== "draft").map((x) => [`Tender: ${x.title}`, `#t.${x.slug}`])];
   const linkRows = (name, list) => `<div class="linkrows" data-links="${name}">${list.map(([label, href], i) => `<div class="linkrow"><input type="text" value="${esc(label)}" aria-label="Link text" data-l="label"><select data-l="href" aria-label="Goes to">${PAGES().map(([t, h]) => `<option value="${esc(h)}" ${h === href ? "selected" : ""}>${esc(t)}</option>`).join("")}${PAGES().some(([, h]) => h === href) ? "" : `<option value="${esc(href)}" selected>${esc(href)}</option>`}</select>
       <span class="ctl"><button class="btn sm" data-lmove="${name}:${i}" data-dir="-1" ${i === 0 ? "disabled" : ""} aria-label="Move up">↑</button><button class="btn sm" data-lmove="${name}:${i}" data-dir="1" ${i === list.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button><button class="btn sm danger" data-lremove="${name}:${i}" aria-label="Remove">×</button></span></div>`).join("")}
     <button class="btn sm" data-ladd="${name}" style="justify-self:start">+ Add link</button></div>`;
@@ -551,12 +776,12 @@
   const notFound = (back) => `${head("Not found")}<a class="btn" href="#${back}">Back</a>`;
 
   // ---------- Router ----------
-  const TITLES = { overview: "Overview", news: "News", tenders: "Tenders", applications: "Applications", team: "Team", contact: "Contact page", front: "Front page", navigation: "Menu & links", producers: "Producers", products: "Products" };
+  const TITLES = { overview: "Overview", news: "News", tenders: "Tenders", applications: "Applications", members: "Core Bar members", recipes: "Recipes", events: "Courses & events", team: "Team", contact: "Contact page", front: "Front page", navigation: "Menu & links", producers: "Producers", products: "Products" };
   function render() {
     const [path, q] = (location.hash.replace(/^#/, "") || "overview").split("?");
     const [sec, id] = path.split("/");
     const page = $("[data-page]");
-    const views = { news: V.newsEdit, tenders: V.tenderEdit, applications: V.applicationView, team: V.teamEdit, producers: V.producerEdit, products: V.productEdit };
+    const views = { news: V.newsEdit, tenders: V.tenderEdit, applications: V.applicationView, members: V.memberView, recipes: V.recipeEdit, events: V.eventEdit, team: V.teamEdit, producers: V.producerEdit, products: V.productEdit };
     const html = id && views[sec] ? views[sec](decodeURIComponent(id)) : V[sec] ? V[sec](q) : V.overview();
     page.innerHTML = html;
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (V[sec] ? sec : "overview")));
@@ -564,6 +789,9 @@
     const n = apps().filter((a) => a.status === "new").length;
     $("[data-count-new]").textContent = n || "";
     $("[data-count-new]").hidden = !n;
+    const w = members().filter((m) => m.status === "pending").length;
+    $("[data-count-members]").textContent = w || "";
+    $("[data-count-members]").hidden = !w;
     window.scrollTo(0, 0);
   }
   $("[data-who]").innerHTML = `${sabrina.photo ? `<img src="${esc(sabrina.photo)}" alt="">` : ""}<span>${esc(sabrina.name)}<br><span class="crumbs">${esc(sabrina.role || "")}</span></span>`;
@@ -572,7 +800,7 @@
   // ---------- Saving ----------
   const paras = (s) => String(s || "").split(/\n\s*\n|\n/).map((x) => x.trim()).filter(Boolean);
   const uniqueSlug = (base, list, self) => { let s = slugify(base), n = 2; while (list.some((x) => x.slug === s && x !== self)) s = `${slugify(base)}-${n++}`; return s; };
-  const routeFor = (href) => ({ "#home": "home", "#producers": "producer", "#products": "product", "#articles": "article", "#tenders": "tender", "#team": "team", "#contact": "contact" })[href] || href.replace(/^#([a-z]+).*/, "$1");
+  const routeFor = (href) => ({ "#home": "home", "#producers": "producer", "#products": "product", "#articles": "article", "#tenders": "tender", "#bar": "bar", "#team": "team", "#contact": "contact" })[href] || href.replace(/^#([a-z]+).*/, "$1");
 
   function saveEditor(kind, ed, mode) {
     const v = values(ed);
@@ -600,6 +828,25 @@
       x.slug = x.slug || uniqueSlug(v.title, S.tenders, x);
       x.status = mode === "publish" ? "published" : "draft";
       if (save(mode === "publish" ? "Tender published." : "Saved as draft.", mode === "publish" ? `index.html#t.${x.slug}` : "")) location.hash = `#tenders/${x.slug}`;
+    }
+    if (kind === "recipe") {
+      const slug = ed.dataset.slug;
+      let r = slug ? S.recipes.find((y) => y.slug === slug) : null;
+      if (!r) { r = {}; S.recipes.unshift(r); }
+      Object.assign(r, { title: v.title, category: v.category, glass: v.glass, method: v.method, garnish: v.garnish, intro: v.intro, ingredients: parseIngredients(v.ingredients), steps: paras(v.steps), tip: v.tip, color: v.color });
+      if (v.photo) r.photo = v.photo; else delete r.photo;
+      r.slug = r.slug || uniqueSlug(v.title, S.recipes, r);
+      r.status = mode === "publish" ? "published" : "draft";
+      if (save(mode === "publish" ? "Recipe published." : "Saved as draft.", mode === "publish" ? `index.html#bar-recipe.${r.slug}` : "")) { location.hash = `#recipes/${r.slug}`; render(); }
+    }
+    if (kind === "event") {
+      const slug = ed.dataset.slug;
+      let x = slug ? S.events.find((y) => y.slug === slug) : null;
+      if (!x) { x = {}; S.events.push(x); }
+      Object.assign(x, v, { capacity: v.capacity ? +v.capacity : 0 });
+      x.slug = x.slug || uniqueSlug(v.title, S.events, x);
+      x.status = mode === "publish" ? "published" : "draft";
+      if (save(mode === "publish" ? "Published." : "Saved as draft.", mode === "publish" ? `index.html#bar-event.${x.slug}` : "")) { location.hash = `#events/${x.slug}`; render(); }
     }
     if (kind === "team") {
       const idx = ed.dataset.idx;
@@ -649,6 +896,8 @@
       const k = ed.dataset.editor;
       if (k === "news") { S.articles = S.articles.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#news"; }
       if (k === "tender") { S.tenders = S.tenders.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#tenders"; }
+      if (k === "recipe") { S.recipes = S.recipes.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#recipes"; }
+      if (k === "event") { S.events = S.events.filter((x) => x.slug !== ed.dataset.slug); saveSignups(signups().filter((x) => x.event !== ed.dataset.slug)); save("Deleted."); location.hash = "#events"; }
       if (k === "team") { const list = people(); const [p] = list.splice(+ed.dataset.idx, 1); S.team = { lead: list[0], members: list.slice(1) }; S.contactGroups.forEach((g) => (g.names = g.names.filter((n) => n !== p.name))); save("Removed from the team."); location.hash = "#team"; }
       return;
     }
@@ -658,6 +907,35 @@
       if (!/^\S+@\S+\.\S+$/.test(v.notify)) { toast("Enter a valid email address."); return; }
       S.notify = v.notify; S.tendersIntro = { ...S.tendersIntro, lead: v.lead, body: paras(v.body) };
       save("Settings saved.", "index.html#tenders");
+      return;
+    }
+    if (t.matches("[data-member]")) { memberAction(t.closest("[data-member-id]").dataset.memberId, t.dataset.member, $("[data-close-reason]")?.value); return; }
+    if (t.matches("[data-save-bar-settings]")) {
+      const v = values(t.closest("[data-editor]"));
+      if (!/^\S+@\S+\.\S+$/.test(v.notify)) { toast("Enter a valid email address."); return; }
+      S.barNotify = v.notify; S.barIntro = { ...S.barIntro, lead: v.lead, body: paras(v.body) };
+      save("Settings saved.", "index.html#bar");
+      return;
+    }
+    if (t.matches("[data-unsign]")) {
+      if (!confirm("Remove this person from the list?")) return;
+      const slug = t.closest("[data-editor]").dataset.slug;
+      saveSignups(signups().filter((s) => !(s.event === slug && s.member === t.dataset.unsign)));
+      toast("Removed."); render();
+      return;
+    }
+    if (t.matches("[data-export-members],[data-export-signups]")) {
+      let rows, name;
+      if (t.matches("[data-export-members]")) {
+        rows = [["requested", "name", "email", "workplace", "orgnr", "role", "status", "brreg_name", "brreg_industry"], ...members().map((m) => [m.at, m.name, m.email, m.company, m.orgnr, m.role, MSTATE[memberState(m)], m.brreg?.name, m.brreg?.nace])];
+        name = `core-bar-members-${today()}.csv`;
+      } else {
+        const slug = t.closest("[data-editor]").dataset.slug;
+        rows = [["signed_up", "name", "email", "workplace", "role", "comment"], ...signups().filter((s) => s.event === slug).map((s) => { const m = members().find((x) => x.id === s.member) || {}; return [s.at, m.name, m.email, m.company, m.role, s.note]; })];
+        name = `core-bar-signups-${slug}.csv`;
+      }
+      const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+      Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })), download: name }).click();
       return;
     }
     if (t.matches("[data-move]")) {
@@ -700,7 +978,7 @@
     if (t.matches("[data-clear-img]")) { const box = t.closest(".f"); box.querySelector("input[type=hidden]").value = ""; box.querySelector(".img-field").innerHTML = `<span class="ph">No image</span><label class="btn sm">Upload image<input type="file" accept="image/*" data-upload="${t.dataset.clearImg}" hidden></label>`; return; }
     if (t.matches("[data-export]")) {
       const list = apps();
-      const cols = ["at", "ref", "title", "producer", "contact", "email", "phone", "wine", "country", "region", "vintage", "sugar", "price", "quantity", "notes", "status"];
+      const cols = ["at", "ref", "title", "producer", "supplier", "contact", "email", "phone", "wine", "country", "region", "vintage", "sugar", "price", "quantity", "notes", "status"];
       const csv = [cols.join(";"), ...list.map((a) => cols.map((c) => `"${String(a[c] ?? "").replace(/"/g, '""')}"`).join(";"))].join("\n");
       const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" })), download: `core-tender-applications-${today()}.csv` });
       link.click();
@@ -709,8 +987,8 @@
     if (t.matches("[data-app-delete]")) { if (!confirm("Delete this application?")) return; saveApps(apps().filter((a) => a.id !== t.dataset.appDelete)); toast("Deleted."); location.hash = "#applications"; return; }
     if (t.matches("a[data-reset]")) {
       e.preventDefault();
-      if (!confirm("Remove all changes and applications made in this browser, and go back to the prototype content?")) return;
-      try { localStorage.removeItem(KEY); localStorage.removeItem(APPS); } catch (err) { /* storage unavailable */ }
+      if (!confirm("Remove all changes, applications and Core Bar members made in this browser, and go back to the prototype content?")) return;
+      try { [KEY, APPS, MEM, SIGN, SESSION].forEach((k) => localStorage.removeItem(k)); } catch (err) { /* storage unavailable */ }
       load(); toast("Prototype data reset."); location.hash = "#overview"; render();
     }
   });
@@ -726,7 +1004,7 @@
       } catch (err) { toast("Could not read that image."); }
     }
     if (t.matches("[data-app-status]")) { const l = apps(); l.find((a) => a.id === t.dataset.appStatus).status = t.value; saveApps(l); toast("Status updated."); }
-    if (t.matches("[data-app-filter]")) location.hash = t.value ? `#applications?tender=${t.value}` : "#applications";
+    if (t.matches("[data-app-filter]")) location.hash = t.value;
   });
   document.addEventListener("input", (e) => {
     if (e.target.matches("[data-filter]")) {

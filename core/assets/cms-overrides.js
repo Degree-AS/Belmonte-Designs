@@ -15,6 +15,13 @@
     if (s.tenders && B.tenders) B.tenders.items = published(s.tenders).length ? published(s.tenders) : B.tenders.items;
     if (s.notify && B.tenders) B.tenders.notify = s.notify;
     if (s.tendersIntro && B.tenders) B.tenders.intro = s.tendersIntro;
+    // Core Bar (proposed): recipes, events, the request notification address and the page intro
+    if (B.trade) {
+      if (s.recipes) B.trade.recipes = published(s.recipes);
+      if (s.events) B.trade.events = published(s.events);
+      if (s.barNotify) B.trade.notify = s.barNotify;
+      if (s.barIntro) B.trade.intro = s.barIntro;
+    }
     for (const k of ["team", "contactGroups", "nav", "menu", "footerLinks", "home", "contact"]) if (s[k]) B[k] = s[k];
     if (s.producers) B.producers.forEach((p) => Object.assign(p, s.producers[p.slug] || {}));
     if (s.wines) B.wines.forEach((w) => Object.assign(w, s.wines[w.slug] || {}));

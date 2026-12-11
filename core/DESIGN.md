@@ -163,8 +163,9 @@ used as it is. The Core prototype now shows the full version, with her four samp
   reference, title, region · country, vintage, deadline, status "Open" / "n days left" / "Closed"). Open tenders
   first by deadline; closed ones after, dimmed.
 - **Tender page** (`#t.<slug>`): reference, title, key facts (vintage, max sugar, deadline, status), requirements,
-  required documents, evaluation rules, and the application form: producer, contact person, email, phone, wine,
-  country, region, vintage, sugar, ex-cellar price (EUR), available bottles, technical sheet upload, notes, consent.
+  required documents, evaluation rules, and the application form: current or new producer ("Do you already work with
+  Core Beverages?"), producer, contact person, email, phone, wine, country, region, vintage, sugar, ex-cellar price
+  (EUR), available bottles, technical sheet upload, notes, consent.
   After the deadline the form is replaced by "This tender is closed".
 - **On submit** the prototype shows the confirmation and, in a dashed prototype-only box, the email the app would
   send (to Core, with a receipt copy to the producer).
@@ -180,6 +181,9 @@ This is new structure, so it needs app and CMS work before it can go live (the d
   producer, with spam protection (honeypot field, rate limit, Turnstile if needed). Needs an email sending service.
 - **Privacy:** applications hold personal data; the consent line should link to Core's privacy policy, and the app
   should not store applications beyond the email unless Core wants an application list (could be added later).
+- **Decided by Core (Sabrina, 2026-12-10):** both new and current producers can apply, so the form is open with no
+  login; it asks whether the producer already works with Core, and the email subject and Studio inbox mark new
+  producers. Tenders can be shown publicly, so the list and tender pages are open (and can be indexed).
 - Open questions for Core: who receives the email (one address, or per tender), whether applications should also be
   listed somewhere for Core, and whether the tab should be in Norwegian or English.
 
@@ -202,6 +206,9 @@ backend. `studio.html` is a prototype of a small content tool in Core's own look
 | Menu & links | `/core/layout` (header-links, menu-links, footer-links) | Add, rename, reorder links, e.g. "Vinmonopolet tender submission" |
 | Producers | `/bbg/producers › producer` | Hero image and intro (title and country from D365, locked) |
 | Products | `default-product` | Short description and food pairing (name, price, alcohol, Vinmonopolet number from D365, locked) |
+| Core Bar › Members | Crystallize customers (**new**: status, role, org. number) | Approve, decline, close, reopen, delete; see Core Bar below |
+| Core Bar › Recipes | `/core/core-bar/recipes › recipe` (**new shape**) | Write, publish, unpublish, delete |
+| Core Bar › Courses & events | `/core/core-bar/events › event` (**new shape**) | Create, publish; see and export sign-ups |
 
 "Show Crystallize mapping" in the Studio sidebar shows the shape and component behind every screen and field.
 
@@ -225,3 +232,59 @@ Sabrina's requests that this covers (emails, Nov–Dec 2026): post news herself;
 Submission" (Studio → Menu & links adds it as "Vinmonopolet tender submission"); a tender page where producers apply
 and Core gets an email; updating tenders when Vinmonopolet publishes them. Still open: access to the domain
 corebeverages.no, which she asked about.
+
+## Proposed 2026-12: Core Bar (a closed area for the trade)
+
+Sabrina asked (2026-12-10) for a page "For bransjen" for people who work in bars, restaurants and hotels, with cocktail
+recipes and information about courses and events: "Apply for access" and "Log in", new users give name, workplace,
+role and email, Core gets an email for each new request and approves or declines it, approved users get an email
+with a link to activate the account, and then log in. Her answers (2026-12-11): a new tab, called Core Bar; the page
+is open with a short intro and the two buttons, recipes and events only for logged-in members; information about
+courses and events, and sign-up is welcome if it is easy to manage; login by email link is fine; members give work
+email, workplace, organisation number and role; Core must be able to close an account when someone no longer works
+in the trade or for the customer; Core gets the notifications; English is fine.
+
+It also helps with the alcohol advertising ban: recipes and product content are shown only to approved members of the
+trade (to be confirmed by Core's lawyer).
+
+**In the prototype** (`assets/core-bar.js`, `#bar`; Studio › Core Bar):
+
+- **Core Bar tab** in the header and menu. Public page: intro, "Apply for access" and "Log in", what is inside,
+  and a line on why it is closed. Links to recipes and events show the same page until you log in, then return.
+- **Apply for access** (`#bar-apply`): name, work email, organisation number, workplace, role, consent. The
+  organisation number is checked (mod 11) and looked up live in the Brønnøysund Register Centre (data.brreg.no, units
+  and sub-units): the company name is filled in, and the industry code shows whether it is a hospitality business
+  (NACE 55/56). On submit: email to Core (one notification per request, as asked) and a receipt to the applicant.
+- **Core Studio › Members**: tabs Waiting / Active / Not activated / Declined / Closed. Each request shows the
+  Brønnøysund result and flags (not hospitality, not found, company not active, private email address). Approve
+  sends the activation email; decline; close account with a reason (the member is logged out at once); reopen;
+  delete for good; history; CSV export. The notification address and the page intro are settings.
+- **Activation and login**: the approval email has a one-time activation link; after that, "Log in" emails a link
+  that works for 15 minutes. The login form gives the same answer for every address, so it does not reveal who is a
+  member.
+- **Members area**: recipes (filter by category) and the next courses and events. A recipe page has glass, method,
+  garnish, ingredients (products from the range link to their product page), method, bar tip and the product tiles.
+  Recipe pictures are drawn glasses in the drink's colour until Core has photos (Studio can upload one).
+- **Courses and events**: date, time, place, host, description; sign-up with places left and a deadline, or "By
+  invitation". Members sign up and cancel themselves and get a confirmation with a calendar invitation. Core gets
+  no email per sign-up; Studio › Courses & events lists who is coming, with "Email everyone (BCC)" and CSV export.
+  So sign-up needs no extra work for Core beyond creating the event.
+- The nine recipes use Core's own products (written for the prototype; Core should check the specs); the events,
+  members and sign-ups are invented samples.
+
+**To build it in the app:**
+
+- **Members are Crystallize customers** (Core API `createCustomer` / `updateCustomer`), not catalogue items: the
+  catalogue API is public, customers are not. Status (pending, approved, declined, closed), organisation number,
+  role and the Brønnøysund result go in the customer's fields or meta. Studio reads and updates them like content.
+- **Login** is done by the app, not Crystallize: a signed one-time link by email (approval → activation link; login
+  → 15-minute link) and a session cookie (30 days). Every request checks that the customer is still approved, so
+  closing an account in Studio takes effect at once. Needs an email sending service (as the tender form).
+- **New shapes** under `/core/core-bar`: `recipe` (title, category, image, glass, method, garnish, intro,
+  ingredients as amount/text/product relation, steps, tip) and `event` (kind, title, date, time, city, place, host,
+  summary, body, signup, capacity, signupBy). Pages under `/core-bar` render only for a valid session and are not
+  cached publicly or indexed.
+- **Sign-ups** link a customer to an event: a small table in the app's database, or the customer's meta.
+- **Privacy**: members' personal data (name, work email, role) needs a line in Core's privacy policy, a data
+  processing agreement with Crystallize covering customers, and deletion on request (Studio › Delete for good).
+- Rough size: a few weeks on top of Tenders and Studio; most of it is login, emails and the member admin.
