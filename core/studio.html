@@ -46,6 +46,11 @@
   .crumbs a { text-decoration: none; }
   .crumbs a:hover { text-decoration: underline; }
   .top-r { display: flex; align-items: center; gap: 18px; }
+  .vm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .vm-row input { flex: 1 1 200px; padding: 10px 12px; border: 1px solid var(--ink); background: #fff; font-size: 16px; letter-spacing: .04em; }
+  .vm-out { display: flex; gap: 14px; align-items: center; min-height: 0; }
+  .vm-out img { width: 76px; height: 76px; object-fit: contain; background: #fff; border: 1px solid var(--line); }
+  .vm-out p { margin: 0; }
   .who { display: flex; align-items: center; gap: 10px; font-size: 13px; }
   .who img { width: 32px; height: 32px; object-fit: cover; object-position: top; border-radius: 50%; filter: grayscale(1); }
   .page { padding: clamp(24px, 3vw, 40px); max-width: 1180px; }
@@ -213,6 +218,7 @@
 <div class="toast" data-toast hidden></div>
 
 <script src="assets/brand.js"></script>
+<script src="assets/vm-snapshot.js"></script>
 <script>
 (() => {
   "use strict";
@@ -259,6 +265,9 @@
       events: s.events || clone(TR.events).map((x) => ({ status: "published", ...x })),
       barNotify: s.barNotify || TR.notify || "",
       barIntro: s.barIntro || clone(TR.intro),
+      // Added in Studio until the ERP integration is ready (products by Vinmonopolet number)
+      newProducers: s.newProducers || [],
+      newProducts: s.newProducts || [],
     };
   }
   function save(msg, view) {
@@ -309,7 +318,7 @@
         <div class="ed" contenteditable="true" data-k="${f.key}" data-rich>${value || "<p></p>"}</div></div>${hint}</div>`;
     if (f.type === "image") return `<div class="f wide">${head}<div class="img-field" data-img="${f.key}">${value ? `<img src="${esc(value)}" alt="">` : `<span class="ph">No image</span>`}
         <label class="btn sm">Upload image<input type="file" accept="image/*" data-upload="${f.key}" hidden></label>${value ? `<button type="button" class="btn ghost sm" data-clear-img="${f.key}">Remove</button>` : ""}</div><input type="hidden" data-k="${f.key}" value="${esc(value)}">${hint}</div>`;
-    if (f.type === "select") return `<div class="f${wide}">${head}<select id="${id}" data-k="${f.key}">${f.options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`; }).join("")}</select>${hint}</div>`;
+    if (f.type === "select") return `<div class="f${wide}">${head}<select id="${id}" data-k="${f.key}" ${f.required ? "required" : ""}>${f.options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === value ? "selected" : ""}>${esc(l)}</option>`; }).join("")}</select>${hint}</div>`;
     if (f.type === "check") return `<div class="f${wide}"><label class="check"><input type="checkbox" data-k="${f.key}" ${value ? "checked" : ""}> ${esc(f.label)}</label>${fmap(f.map)}${hint}</div>`;
     return `<div class="f${wide}">${head}<input id="${id}" type="${f.type || "text"}" data-k="${f.key}" value="${esc(value)}" ${f.required ? "required" : ""} ${f.step ? `step="${f.step}"` : ""}>${hint}</div>`;
   }
@@ -451,7 +460,7 @@
           <button class="btn primary" data-save="publish">${x.status === "draft" || isNew ? "Publish" : "Update"}</button>
           <button class="btn" data-save="draft">${x.status === "draft" || isNew ? "Save draft" : "Unpublish (draft)"}</button>
           ${isNew ? "" : `<button class="btn danger" data-delete>Delete</button>`}</div>
-          <div class="note">The tender closes by itself after the deadline: the form is replaced by “This tender is closed”.</div></aside>
+          <div class="note">After the deadline the tender leaves the Tenders page by itself, and its page says it is closed. It stays here with its applications until you delete it.</div></aside>
       </div>`;
   };
 
@@ -736,12 +745,42 @@
       <section class="panel"><h2>Tip</h2><p>To add the tender page to the menu, add a link to <b>Tenders</b>, for example “Vinmonopolet tender submission”.</p><button class="btn sm" data-quick-tender style="justify-self:start">Add “Vinmonopolet tender submission” to the header and menu</button></section>
     </div>`;
 
-  // Producers (bbg/producers, editor-owned fields only)
-  V.producers = () => `${head("Producers", "The producers shown on corebeverages.no.")}
-    ${map("/bbg/producers › producer, published to Core (publish-in-domains). Editor fields: hero, intro, story, attributes; title and country come from D365")}
+  // Producers (bbg/producers, editor-owned fields only). Producers added in Studio (until the ERP integration is
+  // ready) are editable in full.
+  const allProducers = () => [...BASE.producers, ...S.newProducers];
+  const allProducts = () => [...BASE.wines, ...S.newProducts];
+  const producerName = (slug) => (allProducers().find((p) => p.slug === slug) || {}).name || "";
+  const addedPill = (x) => (x.status === "draft" ? pill("draft") : `<span class="pill pub">Added in Studio</span>`);
+  V.producers = () => `${head("Producers", "The producers shown on corebeverages.no.", `<a class="btn primary" href="#producers/new">New producer</a>`)}
+    ${map("/bbg/producers › producer, published to Core (publish-in-domains). Editor fields: hero, intro, story, attributes; title and country come from D365 (until the integration is ready, producers are created here)")}
     <div class="tools"><input type="search" placeholder="Search producers" data-filter=".list .row"></div>
-    <div class="list">${BASE.producers.map((p) => `<a class="row" href="#producers/${esc(p.slug)}"><span class="rowx">${p.photo ? `<img class="thumb" src="${esc((S.producers[p.slug] || {}).photo || p.photo)}" alt="">` : `<span class="thumb"></span>`}<span><span class="t">${esc(p.name)}</span><br><span class="s">${esc(p.country)} · ${esc(p.district || p.base || "")}</span></span></span><span class="r">${S.producers[p.slug] ? pill("draft").replace("Draft", "Edited") : ""}</span></a>`).join("")}</div>`;
+    <div class="list">${allProducers().map((p) => {
+      const added = S.newProducers.includes(p);
+      const photo = added ? p.photo : (S.producers[p.slug] || {}).photo || p.photo;
+      return `<a class="row" href="#producers/${esc(p.slug)}"><span class="rowx">${photo ? `<img class="thumb" src="${esc(photo)}" alt="">` : `<span class="thumb"></span>`}<span><span class="t">${esc(p.name)}</span><br><span class="s">${esc(p.country)}${p.district || p.base ? " · " + esc(p.district || p.base) : ""}</span></span></span><span class="r">${added ? addedPill(p) : S.producers[p.slug] ? pill("draft").replace("Draft", "Edited") : ""}</span></a>`;
+    }).join("")}</div>`;
+  const PRODUCER_FIELDS = [
+    { key: "name", label: "Name", required: true, wide: true, map: "producer › title (D365 when the integration is ready)" },
+    { key: "country", label: "Country", required: true, map: "producer › country" },
+    { key: "region", label: "Region", optional: true, map: "producer › attributes (district)" },
+    { key: "style", label: "What they make", optional: true, hint: "e.g. “Rum” or “Craft gin”", map: "producer › attributes" },
+    { key: "founded", label: "Founded", optional: true, map: "producer › attributes" },
+    { key: "intro", label: "Introduction", type: "textarea", required: true, hint: "Factual: who they are, where they are and what they make. No advertising claims (alcohol law).", map: "producer › intro" },
+    { key: "photo", label: "Hero image", optional: true, type: "image", hint: "Without an image the site shows a drawn landscape.", map: "producer › hero" },
+  ];
   V.producerEdit = (slug) => {
+    const isNew = slug === "new";
+    const added = isNew ? { status: "draft" } : S.newProducers.find((p) => p.slug === slug);
+    if (added) {
+      const n = isNew ? 0 : allProducts().filter((w) => w.producer === slug).length;
+      return `${head(isNew ? "New producer" : added.name, isNew ? "Producers are shared by all Belmonte sites: a new producer is created in the shared catalogue and published to Core." : "", isNew ? "" : `<a class="btn" href="index.html#pr.${esc(slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+        <div class="editor" data-editor="newproducer" data-slug="${esc(isNew ? "" : slug)}"><div class="form">${PRODUCER_FIELDS.map((f) => field(f, f.key === "region" ? added.region : added[f.key])).join("")}</div>
+        <aside class="side-panel"><div class="panel"><div class="meta-list"><div><span>Status</span>${pill(added.status === "draft" ? "draft" : "published")}</div><div><span>Products</span><span>${n}</span></div></div>
+          <button class="btn primary" data-save="publish">${isNew || added.status === "draft" ? "Publish" : "Update"}</button>
+          <button class="btn" data-save="draft">${isNew || added.status === "draft" ? "Save draft" : "Unpublish (draft)"}</button>
+          ${isNew ? "" : `<a class="btn" href="#products/new?producer=${esc(slug)}">Add a product</a><button class="btn danger" data-delete>Delete</button>`}</div>
+          <div class="note">Until the ERP integration is ready, new producers and products are added here. Later they come from D365 like the others.</div></aside></div>`;
+    }
     const p0 = BASE.producers.find((p) => p.slug === slug);
     if (!p0) return notFound("producers");
     const p = { ...p0, ...(S.producers[slug] || {}) };
@@ -751,16 +790,53 @@
         ${field({ key: "country", label: "Country", type: "locked", map: "producer › country (D365)" }, p.country)}
         ${field({ key: "photo", label: "Hero image", type: "image", map: "producer › hero" }, p.photo)}
         ${field({ key: "intro", label: "Introduction", type: "textarea", map: "producer › intro" }, p.intro)}
-      </div><aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">Update</button>${S.producers[slug] ? `<button class="btn" data-revert>Undo my changes</button>` : ""}</div>
+      </div><aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">Update</button>${S.producers[slug] ? `<button class="btn" data-revert>Undo my changes</button>` : ""}<a class="btn" href="#products/new?producer=${esc(slug)}">Add a product</a></div>
       <div class="note">Producers are shared by all Belmonte sites. A change here shows on every site the producer is published to.</div></aside></div>`;
   };
 
-  // Products (default-product: only the fields the ERP does not own)
-  V.products = () => `${head("Products", "Product data (name, price, alcohol, volume, Vinmonopolet number) comes from the ERP. You can add the descriptions.")}
-    ${map("/bbg/producers/<producer>/<product> › default-product. Editable: short-description, food-pairing, taste-profile, images; the rest is written by D365")}
+  // Products (default-product: only the fields the ERP does not own). Until the ERP integration is ready, new
+  // products are added here by their Vinmonopolet number.
+  const vmThumb = (w) => w.photo && !w.vmPhoto ? `<img class="thumb" style="object-fit:contain;background:#fff" src="${esc(w.photo)}" alt="">` : w.vmPhoto ? `<img class="thumb" style="object-fit:contain;background:#fff" src="https://bilder.vinmonopolet.no/cache/300x300-0/${esc(w.vmPhoto)}-1.jpg" alt="">` : `<span class="thumb"></span>`;
+  V.products = () => `${head("Products", "Product data (name, price, alcohol, volume) comes from the ERP later. Until then, add new products here by their Vinmonopolet number; you can add the descriptions to all products.", `<a class="btn primary" href="#products/new">New product</a>`)}
+    ${map("/bbg/producers/<producer>/<product> › default-product. Editable: short-description, food-pairing, taste-profile, images; the rest is written by D365 (until the integration is ready: by Studio, from Vinmonopolet)")}
     <div class="tools"><input type="search" placeholder="Search products" data-filter=".list .row"></div>
-    <div class="list">${BASE.wines.map((w) => `<a class="row" href="#products/${esc(w.slug)}"><span class="rowx">${w.vmPhoto ? `<img class="thumb" style="object-fit:contain;background:#fff" src="https://bilder.vinmonopolet.no/cache/300x300-0/${esc(w.vmPhoto)}-1.jpg" alt="">` : `<span class="thumb"></span>`}<span><span class="t">${esc(w.name)}</span><br><span class="s">${esc(w.type)} · ${esc((BASE.producers.find((p) => p.slug === w.producer) || {}).name || "")}</span></span></span><span class="r">${S.wines[w.slug] ? pill("draft").replace("Draft", "Edited") : ""}</span></a>`).join("")}</div>`;
-  V.productEdit = (slug) => {
+    <div class="list">${allProducts().map((w) => {
+      const added = S.newProducts.includes(w);
+      return `<a class="row" href="#products/${esc(w.slug)}"><span class="rowx">${vmThumb(w)}<span><span class="t">${esc(w.name)}</span><br><span class="s">${esc(w.type)} · ${esc(producerName(w.producer))}</span></span></span><span class="r">${added ? addedPill(w) : S.wines[w.slug] ? pill("draft").replace("Draft", "Edited") : ""}</span></a>`;
+    }).join("")}</div>`;
+  const PRODUCT_FIELDS = () => [
+    { key: "name", label: "Name", required: true, wide: true, map: "title" },
+    { key: "producer", label: "Producer", type: "select", required: true, options: [["", "Choose the producer"], ...allProducers().map((p) => [p.slug, p.name])], map: "parent: the producer's folder" },
+    { key: "type", label: "Type", required: true, hint: "e.g. Rum, Gin, Liqueur", map: "productSubtype" },
+    { key: "alc", label: "Alcohol", required: true, hint: "e.g. 40 %", map: "alcohol-content" },
+    { key: "volume", label: "Volume", required: true, hint: "e.g. 0,7 L", map: "volume" },
+    { key: "price", label: "Price at Vinmonopolet (NOK)", type: "number", step: "0.1", required: true, map: "price-register" },
+    { key: "sugar", label: "Sugar", optional: true, hint: "e.g. 12 g/l", map: "sugar" },
+    { key: "char", label: "Characteristics (short description)", type: "textarea", required: true, map: "short-description" },
+    { key: "desc", label: "About the product", type: "textarea", required: true, hint: "Two or three factual sentences: how it is made, where it comes from.", map: "description" },
+    { key: "pairing", label: "Serving / food pairing (comma separated)", optional: true, wide: true, map: "food-pairing" },
+    { key: "photo", label: "Packshot", optional: true, type: "image", hint: "Only for products that are not at Vinmonopolet; otherwise Vinmonopolet's photo is used.", map: "images" },
+  ];
+  V.productEdit = (slug, q) => {
+    const isNew = slug === "new";
+    const added = isNew ? { status: "draft", producer: new URLSearchParams(q || "").get("producer") || "" } : S.newProducts.find((w) => w.slug === slug);
+    if (added) {
+      return `${head(isNew ? "New product" : added.name, isNew ? "Type the Vinmonopolet number: the name, type, alcohol, volume, price and photo are filled in. Then check the producer and write the descriptions." : "", isNew ? "" : `<a class="btn" href="index.html#p.${esc(slug)}" target="_blank" rel="noopener">View on site ↗</a>`)}
+        <div class="editor" data-editor="newproduct" data-slug="${esc(isNew ? "" : slug)}">
+          <div style="display:grid;gap:16px;align-content:start">
+            <div class="panel vm-look"><h2>Vinmonopolet number</h2>
+              <div class="vm-row"><input id="f-vm" data-k="vm" inputmode="numeric" autocomplete="off" placeholder="e.g. 21226001" value="${esc(added.vm || "")}" aria-label="Vinmonopolet number"><button class="btn dark" type="button" data-vm-fetch>Fetch from Vinmonopolet</button></div>
+              <div class="vm-out" data-vm-out>${added.vm ? `<img src="https://bilder.vinmonopolet.no/cache/300x300-0/${esc(added.vm)}-1.jpg" alt="" onerror="this.remove()">` : ""}</div>
+              <span class="hint">Leave it empty for a product that is not at Vinmonopolet, and fill in the fields by hand.</span>
+              ${fmap("vinmonopolet-id. App: looked up live on the server in Vinmonopolet's product search")}</div>
+            <div class="form">${PRODUCT_FIELDS().map((f) => field(f, f.key === "pairing" ? (added.pairing || []).join(", ") : added[f.key] ?? "")).join("")}</div>
+          </div>
+          <aside class="side-panel"><div class="panel"><div class="meta-list"><div><span>Status</span>${pill(added.status === "draft" ? "draft" : "published")}</div><div><span>Producer</span><span>${esc(producerName(added.producer) || "—")}</span></div></div>
+            <button class="btn primary" data-save="publish">${isNew || added.status === "draft" ? "Publish" : "Update"}</button>
+            <button class="btn" data-save="draft">${isNew || added.status === "draft" ? "Save draft" : "Unpublish (draft)"}</button>
+            ${isNew ? "" : `<button class="btn danger" data-delete>Delete</button>`}</div>
+            <div class="note">Taste values can be added later. When the ERP integration is ready, the ERP takes over name, price, alcohol and volume.</div></aside></div>`;
+    }
     const w0 = BASE.wines.find((w) => w.slug === slug);
     if (!w0) return notFound("products");
     const w = { ...w0, ...(S.wines[slug] || {}) };
@@ -775,6 +851,44 @@
       </div><aside class="side-panel"><div class="panel"><button class="btn primary" data-save="publish">Update</button>${S.wines[slug] ? `<button class="btn" data-revert>Undo my changes</button>` : ""}</div></aside></div>`;
   };
 
+  // Vinmonopolet lookup for new products. In the app this runs on the server. Browsers cannot call Vinmonopolet
+  // directly (its CORS headers are invalid), so the prototype uses a copy (assets/vm-snapshot.js).
+  const VM_TYPES = { Rom: "Rum", "Likør": "Liqueur", Gin: "Gin", Vodka: "Vodka", Whisky: "Whisky", Tequila: "Tequila", Mezcal: "Mezcal", "Brennevin, annet": "Spirit", Fruktbrennevin: "Fruit spirit", "Aromatisert vin": "Aperitif wine", Sherry: "Sherry", Vermut: "Vermouth", Bitter: "Bitter", Akevitt: "Aquavit", Konjakk: "Cognac", Brandy: "Brandy", Hvitvin: "White wine", "Rødvin": "Red wine", "Musserende vin": "Sparkling wine" };
+  const vmType = (p) => /mezcal/i.test(p.name) ? "Mezcal" : /aperitivo/i.test(p.name) ? "Aperitivo" : /pisco/i.test(p.name) ? "Pisco" : VM_TYPES[p.type] || p.type;
+  // The app calls Vinmonopolet's product search on the server and gets { code, name, main_sub_category, alcohol, volume,
+  // price }. The prototype cannot (the browser blocks it), so it looks the number up in the copy.
+  async function vmFind(n) {
+    const c = (window.VM_SNAPSHOT?.products || []).find((x) => x.code === n);
+    return c ? { live: false, ...c } : null;
+  }
+  async function vmLookup(ed) {
+    const input = $("[data-k=vm]", ed), out = $("[data-vm-out]", ed);
+    const n = input.value.replace(/\D/g, "");
+    input.value = n;
+    if (!n) { input.focus(); return; }
+    const dup = allProducts().find((w) => w.vm === n && w.slug !== ed.dataset.slug);
+    if (dup) { out.innerHTML = `<p class="hint">Already on the site: <a href="#products/${esc(dup.slug)}">${esc(dup.name)}</a>.</p>`; return; }
+    out.innerHTML = `<p class="hint">Looking up ${esc(n)} at Vinmonopolet…</p>`;
+    const p = await vmFind(n);
+    const img = `<img src="https://bilder.vinmonopolet.no/cache/300x300-0/${esc(n)}-1.jpg" alt="" onerror="this.remove()">`;
+    if (!p) { out.innerHTML = `${img}<p class="hint">Not in the prototype's copy of Vinmonopolet's data. In the app, Studio looks up any number live. Fill in the fields by hand, or try 21226001.</p>`; return; }
+    const set = (k, v) => { const el = $(`[data-k="${k}"]`, ed); if (el) el.value = v ?? ""; };
+    set("name", p.name);
+    set("type", vmType(p));
+    set("alc", p.alc !== undefined ? `${p.alc} %` : "");
+    set("volume", p.cl ? `${String(p.cl / 100).replace(".", ",")} L` : "");
+    set("price", p.price);
+    // Guess the producer from products that start with the same word (e.g. "Takamaka …")
+    const prod = $("[data-k=producer]", ed), first = p.name.split(/\s+/)[0].toLowerCase();
+    if (prod && !prod.value && first.length > 3) {
+      const m = allProducts().find((w) => w.name.toLowerCase().startsWith(first));
+      const guess = m ? m.producer : (allProducers().find((x) => x.name.toLowerCase().startsWith(first)) || {}).slug;
+      if (guess) prod.value = guess;
+    }
+    out.innerHTML = `${img}<p><b>${esc(p.name)}</b><br><span class="hint">${esc(vmType(p))} · ${esc(p.alc)} % · ${esc(p.cl)} cl · Kr ${esc(p.price)}<br>${p.live ? "From Vinmonopolet." : `From the prototype's copy of Vinmonopolet's data (${esc(window.VM_SNAPSHOT.fetched)}). In the app, Studio looks it up live.`}</span></p>`;
+    $("[data-k=char]", ed)?.focus();
+  }
+
   const notFound = (back) => `${head("Not found")}<a class="btn" href="#${back}">Back</a>`;
 
   // ---------- Router ----------
@@ -784,7 +898,7 @@
     const [sec, id] = path.split("/");
     const page = $("[data-page]");
     const views = { news: V.newsEdit, tenders: V.tenderEdit, applications: V.applicationView, members: V.memberView, recipes: V.recipeEdit, events: V.eventEdit, team: V.teamEdit, producers: V.producerEdit, products: V.productEdit };
-    const html = id && views[sec] ? views[sec](decodeURIComponent(id)) : V[sec] ? V[sec](q) : V.overview();
+    const html = id && views[sec] ? views[sec](decodeURIComponent(id), q) : V[sec] ? V[sec](q) : V.overview();
     page.innerHTML = html;
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (V[sec] ? sec : "overview")));
     $("[data-crumbs]").innerHTML = `<a href="#overview">Studio</a>${sec && sec !== "overview" ? ` / <a href="#${sec}">${esc(TITLES[sec] || sec)}</a>` : ""}${id ? ` / ${esc(id === "new" ? "New" : "Edit")}` : ""}`;
@@ -864,6 +978,27 @@
       }
       if (save(idx === "" ? "Added to the team." : "Updated.", "index.html#team")) location.hash = "#team";
     }
+    if (kind === "newproducer") {
+      const slug = ed.dataset.slug;
+      let p = slug ? S.newProducers.find((x) => x.slug === slug) : null;
+      if (!p) { p = { scene: "amber" }; S.newProducers.push(p); }
+      Object.assign(p, { name: v.name, country: v.country, district: v.region, region: v.region, base: v.region, style: v.style, founded: v.founded, intro: v.intro });
+      if (v.photo) p.photo = v.photo; else delete p.photo;
+      p.slug = p.slug || uniqueSlug(v.name, allProducers(), p);
+      p.status = mode === "publish" ? "published" : "draft";
+      if (save(mode === "publish" ? "Producer published." : "Saved as draft.", mode === "publish" ? `index.html#pr.${p.slug}` : "")) { location.hash = `#producers/${p.slug}`; render(); }
+    }
+    if (kind === "newproduct") {
+      const slug = ed.dataset.slug;
+      let w = slug ? S.newProducts.find((x) => x.slug === slug) : null;
+      if (!w) { w = { shape: "spirit", glass: "amber", taste: { body: 0, freshness: 0, tannins: 0, sweetness: 0, oak: 0, herb: 0, fruitness: 0 } }; S.newProducts.push(w); }
+      Object.assign(w, { name: v.name, producer: v.producer, type: v.type, alc: v.alc, volume: v.volume, price: +v.price, vm: v.vm, sugar: v.sugar, char: v.char, desc: v.desc, pairing: v.pairing.split(",").map((x) => x.trim()).filter(Boolean) });
+      if (v.vm) w.vmPhoto = v.vm; else delete w.vmPhoto;
+      if (v.photo) w.photo = v.photo; else delete w.photo;
+      w.slug = w.slug || uniqueSlug(v.name, allProducts(), w);
+      w.status = mode === "publish" ? "published" : "draft";
+      if (save(mode === "publish" ? "Product published." : "Saved as draft.", mode === "publish" ? `index.html#p.${w.slug}` : "")) { location.hash = `#products/${w.slug}`; render(); }
+    }
     if (kind === "contact") {
       Object.assign(S.contact, { label: v.label, lead: v.lead, body: paras(v.body) });
       save("Contact page updated.", "index.html#contact");
@@ -893,6 +1028,7 @@
       return;
     }
     if (t.dataset.save && ed) return saveEditor(ed.dataset.editor, ed, t.dataset.save);
+    if (t.matches("[data-vm-fetch]") && ed) { vmLookup(ed); return; }
     if (t.matches("[data-delete]") && ed) {
       if (!confirm("Delete this for good?")) return;
       const k = ed.dataset.editor;
@@ -900,6 +1036,8 @@
       if (k === "tender") { S.tenders = S.tenders.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#tenders"; }
       if (k === "recipe") { S.recipes = S.recipes.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#recipes"; }
       if (k === "event") { S.events = S.events.filter((x) => x.slug !== ed.dataset.slug); saveSignups(signups().filter((x) => x.event !== ed.dataset.slug)); save("Deleted."); location.hash = "#events"; }
+      if (k === "newproducer") { const n = S.newProducts.filter((w) => w.producer === ed.dataset.slug).length; if (n) { toast(`Delete its ${n} product${n === 1 ? "" : "s"} first.`); return; } S.newProducers = S.newProducers.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#producers"; }
+      if (k === "newproduct") { S.newProducts = S.newProducts.filter((x) => x.slug !== ed.dataset.slug); save("Deleted."); location.hash = "#products"; }
       if (k === "team") { const list = people(); const [p] = list.splice(+ed.dataset.idx, 1); S.team = { lead: list[0], members: list.slice(1) }; S.contactGroups.forEach((g) => (g.names = g.names.filter((n) => n !== p.name))); save("Removed from the team."); location.hash = "#team"; }
       return;
     }
@@ -1013,6 +1151,10 @@
       const q = e.target.value.toLowerCase();
       document.querySelectorAll(e.target.dataset.filter).forEach((r) => (r.hidden = q && !r.textContent.toLowerCase().includes(q)));
     }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches("[data-editor=newproduct] [data-k=vm]")) { e.preventDefault(); vmLookup(e.target.closest(".editor")); }
   });
 
   function collectFront() {

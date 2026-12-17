@@ -346,7 +346,7 @@
       ],
       sampleSignups: [{ event: "agave-masterclass", member: "s3", at: "2026-12-02T09:00:00" }, { event: "agave-masterclass", member: "s4", at: "2026-12-03T11:30:00" }, { event: "modern-classics", member: "s4", at: "2026-12-05T08:15:00" }],
     },
-    footerSecondary: ["Privacy policy", "Cookie settings", "Alcohol and health", "LinkedIn"],
+    footerSecondary: ["Privacy policy", "Cookie settings", "Transparency Act", "LinkedIn"],
     titles: { articles: "News", allProducts: "All spirits", productsWord: "spirits" },
     demo: { product: "lazzaroni-amaretto", producer: "maison-ferrand" },
     storyScene: "cellar",

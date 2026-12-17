@@ -25,7 +25,8 @@ see "Review 2026-11-04".
 | `assets/brand.js` | Content and sample data (home and article as CMS block lists) |
 | `assets/full-*`, `wordmark-*`, `monogram-*` | Logo cut from the transparent PNG: full logo, CORE BEVERAGES wordmark and CB monogram, in Ink and Mist |
 | `logos/` | Supplied PNG exports, renamed and resized to 1600 px |
-| `assets/guide.js` | Prototype only: step-by-step guides for client reviews and testing (see the end of this file) |
+| `assets/guide.js` | Prototype only: step-by-step guides for client reviews and testing (see "Prototype guides") |
+| `assets/vm-snapshot.js` | Prototype only: a copy of Vinmonopolet data for 18 products, used by Studio's "New product" (the browser cannot call Vinmonopolet) |
 
 ## Proposed direction
 
@@ -161,13 +162,13 @@ keeps tenders and applications only in the visitor's browser and "applies" by op
 used as it is. The Core prototype now shows the full version, with her four sample tenders:
 
 - **Tenders tab** in the header, menu and footer (`#tenders`): intro, search, category filter, tender cards (category,
-  reference, title, region · country, vintage, deadline, status "Open" / "n days left" / "Closed"). Open tenders
-  first by deadline; closed ones after, dimmed.
+  reference, title, region · country, vintage, deadline, status "Open" / "n days left" / "Closed"). Only open tenders
+  are listed, by deadline: expired tenders leave the list by themselves (decided 2026-12-17).
 - **Tender page** (`#t.<slug>`): reference, title, key facts (vintage, max sugar, deadline, status), requirements,
   required documents, evaluation rules, and the application form: current or new producer ("Do you already work with
   Core Beverages?"), producer, contact person, email, phone, wine, country, region, vintage, sugar, ex-cellar price
   (EUR), available bottles, technical sheet upload, notes, consent.
-  After the deadline the form is replaced by "This tender is closed".
+  After the deadline the form is replaced by "This tender is closed" (for anyone with an old link).
 - **On submit** the prototype shows the confirmation and, in a dashed prototype-only box, the email the app would
   send (to Core, with a receipt copy to the producer).
 
@@ -205,8 +206,8 @@ backend. `studio.html` is a prototype of a small content tool in Core's own look
 | Team | `/core/team › employee` | Add, edit, remove, reorder; mark main contacts |
 | Contact page | `/core/contact` (intro-module, employee-list) | Edit texts |
 | Menu & links | `/core/layout` (header-links, menu-links, footer-links) | Add, rename, reorder links, e.g. "Vinmonopolet tender submission" |
-| Producers | `/bbg/producers › producer` | Hero image and intro (title and country from D365, locked) |
-| Products | `default-product` | Short description and food pairing (name, price, alcohol, Vinmonopolet number from D365, locked) |
+| Producers | `/bbg/producers › producer` | Hero image and intro (title and country from D365, locked). **New producer** (2026-12-17, until the ERP integration is ready): created in the shared `/bbg/producers` folder and published to Core |
+| Products | `default-product` | Short description and food pairing (name, price, alcohol, Vinmonopolet number from D365, locked). **New product** (2026-12-17, until the ERP integration is ready): by Vinmonopolet number, created under the producer |
 | Core Bar › Members | Crystallize customers (**new**: status, role, org. number) | Approve, decline, close, reopen, delete; see Core Bar below |
 | Core Bar › Recipes | `/core/core-bar/recipes › recipe` (**new shape**) | Write, publish, unpublish, delete |
 | Core Bar › Courses & events | `/core/core-bar/events › event` (**new shape**) | Create, publish; see and export sign-ups |
@@ -225,6 +226,12 @@ sent on the site appears in the Studio inbox. "Reset prototype data" clears it.
   replace everything), images uploaded and registered first, then `publishItem`. Drafts stay unpublished.
 - ERP-owned fields stay read-only (D365 overwrites them). Producers are shared by all sites; Studio edits only the
   editor-owned fields.
+- New producers and products (decided 2026-12-17, until the D365 integration is ready): Studio creates the producer
+  in the shared `/bbg/producers` folder and publishes it to Core; a new product is created under its producer from
+  its Vinmonopolet number. Studio calls Vinmonopolet's product search on the server (name, type, alcohol, volume,
+  price, photo by number; no key needed) and Core adds the descriptions. When the integration is ready, D365 takes
+  over these products by their Vinmonopolet number. The prototype cannot call Vinmonopolet from the browser (invalid
+  CORS headers), so it uses a copy of 18 products from Core's producers (`assets/vm-snapshot.js`); try 21226001.
 - Tenders and applications need the new shapes and the form endpoint described under Tenders.
 - Rough size: the tenders feature plus Studio is a few weeks of development, not days; Studio can start with News and
   Tenders (what Sabrina asked for) and grow.
@@ -301,7 +308,33 @@ moves on when the step is done; a guide continues from the website into Studio a
 - Core Bar: *From access request to member* (bar staff applies, Core approves, the member logs in), *Recipes and
   course sign-up* and *Log in with an email link* (member), *Close an account*, *Add a course or event* and *Add a
   recipe* (Core in Studio).
+- Catalogue: *Add a product by Vinmonopolet number* and *Add a producer* (Core in Studio, added 2026-12-17).
 
 Open the list with **Guides** in the page navigator or the Studio header, or with
 `index.html?guides`; `?tour=<id>` (e.g. `?tour=bar-access`) starts one directly. The list also says that the
 prototype sends no real emails and keeps everything in the browser, and has **Reset prototype data**.
+
+## Review 2026-12-17 (Status, Tenders and Core Bar)
+
+Meeting with Core (Sabrina Spincic-Stuvland, Tor Arne Fuglestveit) and Degree. Core went through the guides and
+liked both features: Tenders replaces long email threads (one place to see who has applied and with what status),
+and a link to the Tenders page can go to producers Core does not reach today.
+
+Decided:
+
+- **Language:** Norwegian and English, **English by default**.
+- **Priority:** Tenders first (a few relevant tenders are open now), then Core Bar while Core writes its content.
+- **Launch** the first site as soon as the news texts are approved; Core checks the news against the alcohol law and
+  sends revised texts (less advertising, more facts). The producer texts need the same check (e.g. Salmari's
+  "premium", "lower sugar content").
+- **Footer:** "Alcohol and health" is replaced by **"Transparency Act"** (Åpenhetsloven), linking to Belmonte
+  Beverage Group's page (the address is to be filled in in the CMS). Privacy policy and cookie texts: Degree
+  proposes them from earlier projects.
+- **Expired tenders** leave the Tenders list by themselves (built; their pages still say "closed" for old links).
+- **New producers and products in Studio**, products by Vinmonopolet number, until the ERP integration is ready
+  (built). One large producer with many products is due now; otherwise no new producers for about six months.
+- **Newsletter:** a separate Mailchimp audience for Core; the sign-up goes live first, Core sends newsletters later.
+
+Ideas, not decided: trade (HoReCa) prices or price lists for Core Bar members; product sheets (PDF) on product pages
+(the product page's attachments); more recipe proposals; working on content through Crystallize's MCP with an
+AI assistant once the site is live (network access through Belmonte to be arranged).

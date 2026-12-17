@@ -595,7 +595,7 @@
     <div class="container">
       <div class="producers-controls tenders-controls">
         <div class="search"${cms("query: search text", "NEW: features/tenders (search)")}>${I.search}<label for="tq" class="sr">${t("Search tenders")}</label><input id="tq" type="search" placeholder="${t("Search wine, region or reference")}" value="${esc(tstate.q)}"></div>
-        <div class="sort"${cms("tender › category facet", "NEW: features/tenders (category filter)")}><label for="tcat" class="sr">${t("Category")}</label><select id="tcat"><option value="">${t("All categories")}</option>${[...new Set(TD.items.map((x) => x.category))].map((c) => `<option ${tstate.cat === c ? "selected" : ""} value="${esc(c)}">${esc(c)}</option>`).join("")}</select>${I.chevron}</div>
+        <div class="sort"${cms("tender › category facet", "NEW: features/tenders (category filter)")}><label for="tcat" class="sr">${t("Category")}</label><select id="tcat"><option value="">${t("All categories")}</option>${[...new Set(TD.items.filter(tenderOpen).map((x) => x.category))].map((c) => `<option ${tstate.cat === c ? "selected" : ""} value="${esc(c)}">${esc(c)}</option>`).join("")}</select>${I.chevron}</div>
       </div>
       <div class="tender-list" data-tlist${cms("tenders › children (" + TENDER_NEW + ": tender)", "NEW: features/tenders/tender-list", "Open tenders first, by deadline; closed tenders after")}></div>
     </div>`;
@@ -605,9 +605,11 @@
     if (!el) return;
     const q = tstate.q.toLowerCase();
     const list = TD.items
-      .filter((x) => (!tstate.cat || x.category === tstate.cat) && (!q || [x.ref, x.title, x.region, x.country, x.category].join(" ").toLowerCase().includes(q)))
-      .sort((a, b) => (tenderOpen(b) - tenderOpen(a)) || a.deadline.localeCompare(b.deadline));
-    el.innerHTML = list.length ? list.map(tenderTile).join("") : `<p class="empty">${t("No tenders match your search.")}</p>`;
+      // Only open tenders are listed (Core 2026-12-17: expired tenders leave the list by themselves; their pages still
+      // open from old links and say the tender is closed)
+      .filter((x) => tenderOpen(x) && (!tstate.cat || x.category === tstate.cat) && (!q || [x.ref, x.title, x.region, x.country, x.category].join(" ").toLowerCase().includes(q)))
+      .sort((a, b) => a.deadline.localeCompare(b.deadline));
+    el.innerHTML = list.length ? list.map(tenderTile).join("") : `<p class="empty">${t(TD.items.some(tenderOpen) ? "No tenders match your search." : "There are no open tenders right now.")}</p>`;
     applyDev();
   }
 

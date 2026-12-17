@@ -84,6 +84,26 @@
     focusEl('[data-save="publish"]');
   }
 
+  function vmExample() {
+    const i = $('[data-editor="newproduct"] [data-k=vm]');
+    if (!i) return;
+    setVal(i, "21226001");
+    $("[data-vm-fetch]")?.click();
+  }
+  function fillProduct() {
+    const ed = $('[data-editor="newproduct"]');
+    if (!ed) return;
+    if (!$("[data-k=name]", ed).value) vmExample();
+    const prod = $("[data-k=producer]", ed);
+    if (prod && !prod.value) setVal(prod, "takamaka");
+    fill(ed, { char: "A small-batch rum from Takamaka's distillery on Mahé in the Seychelles.", desc: "Pti Lakaz is a limited batch from Takamaka's Trois Frères distillery on Mahé, bottled at 48.1 %.", pairing: "Neat, Rum cocktails" });
+    focusEl('[data-save="publish"]');
+  }
+  function fillProducer() {
+    fill($('[data-editor="newproducer"]'), { name: "Bodega Ejemplo (example)", country: "Spain", region: "Jerez", style: "Sherry", founded: "1990", intro: "An example producer for trying Core Studio: a family-owned bodega in Jerez that makes sherry." });
+    focusEl('[data-save="publish"]');
+  }
+
   // ---------- The tours ----------
   // Step: { page: "site"|"studio", at: /hash/ (where it happens), go: hash or (ctx) => hash (where to go if not there),
   //         el: selector(s) to highlight, title, text (html or (ctx) => html), fill: [label, fn], done: (ctx) => bool
@@ -97,7 +117,7 @@
         { page: "site", go: "#home", el: [".hdr-links a[href='#tenders']", ".menu-btn"], title: "Tenders in the main menu",
           text: "Producers find Core's open tenders under <b>Tenders</b> in the main menu. Click <b>Tenders</b>.", done: () => on("site", /^#tenders/) },
         { page: "site", at: /^#tenders/, go: "#tenders", el: "[data-tlist] .tender-tile:not(.closed)", title: "The open tenders",
-          text: "Open tenders come first, nearest deadline first; closed ones move to the end. Producers can search and filter by category.<br>Click a tender.", done: () => on("site", /^#t\./) },
+          text: "Only open tenders are listed, nearest deadline first: expired ones leave the list by themselves. Producers can search and filter by category.<br>Click a tender.", done: () => on("site", /^#t\./) },
         { page: "site", at: /^#t\./, go: () => "#t." + firstOpenTender().slug, el: ".tender-info", title: "Everything from Vinmonopolet",
           text: "The requirements, required documents and rules, copied from Vinmonopolet's tender into Core Studio. The deadline is Core's own." },
         { page: "site", at: /^#t\./, go: () => "#t." + firstOpenTender().slug, el: ".tf-radio", title: "New or current producer?",
@@ -141,7 +161,7 @@
         { page: "studio", at: /^#tenders\/./, go: "#tenders/new", el: '[data-save="publish"]', title: "Publish",
           text: "<b>Publish</b> puts it on the Tenders page at once; <b>Save draft</b> keeps it in Studio. Click <b>Publish</b>.", done: grab(/^#tenders\/([^?]+)/, "tender") },
         { page: "site", at: /^#t\./, go: (c) => (c.tender ? "#t." + c.tender : "#tenders"), el: ".tender-head", title: "Live on the website",
-          text: "This is the page producers see, with the application form. It closes by itself after the deadline. In the real site, Studio saves to Crystallize." },
+          text: "This is the page producers see, with the application form. After the deadline it leaves the Tenders page by itself. In the real site, Studio saves to Crystallize." },
       ],
       then: ["bar-access"],
     },
@@ -258,6 +278,41 @@
           text: "Click <b>Publish</b>.", done: grab(/^#recipes\/([^?]+)/, "recipe") },
         { page: "site", at: /^#bar-recipe\./, go: (c) => "#bar-recipe." + (c.recipe || ""), enter: ensureLogin, el: ".ing", title: "Live for members",
           text: "The recipe is on Core Bar for members. <b>Takamaka Rum Blanc</b> became a link to its product page, and the product is shown under the recipe." },
+      ],
+      then: ["catalogue-product"],
+    },
+    {
+      id: "catalogue-product", group: "Catalogue", who: "As Core, in Core Studio", title: "Add a product by Vinmonopolet number",
+      desc: "Type the Vinmonopolet number: name, type, alcohol, volume, price and photo fill in by themselves.",
+      steps: [
+        { page: "studio", at: /^#products(\?|$)/, go: "#products", el: '.page-head a[href="#products/new"]', title: "Products in Studio",
+          text: "All products on the site. Until the ERP integration is ready, new products are added here. Click <b>New product</b>.", done: () => on("studio", /^#products\/new/) },
+        { page: "studio", at: /^#products\/new/, go: "#products/new", el: ".vm-look", title: "The Vinmonopolet number",
+          text: "Type the number and click <b>Fetch from Vinmonopolet</b>, or click <b>Use an example number</b> (Takamaka Pti Lakaz Batch #4, 21226001). The name, type, alcohol, volume, price and photo fill in by themselves.",
+          fill: ["Use an example number", vmExample], done: () => !!find(".vm-out b") },
+        { page: "studio", at: /^#products\/new/, go: "#products/new", el: '[data-editor="newproduct"] .form', title: "Check and describe",
+          text: "Check the fields and the producer (Studio guesses it from the name), and write the two descriptions, short and factual. Or click <b>Fill in example</b>. Taste values can be added later.", fill: ["Fill in example", fillProduct] },
+        { page: "studio", at: /^#products\/./, go: "#products/new", el: '[data-save="publish"]', title: "Publish",
+          text: "Click <b>Publish</b>.", done: grab(/^#products\/([^?]+)/, "product") },
+        { page: "site", at: /^#p\./, go: (c) => (c.product ? "#p." + c.product : "#products"), el: ".pd", title: "Live on the website",
+          text: "The product page, with Vinmonopolet's photo, price and number. The product is also listed under <b>Our selection</b> and on the producer's page." },
+      ],
+      then: ["catalogue-producer"],
+    },
+    {
+      id: "catalogue-producer", group: "Catalogue", who: "As Core, in Core Studio", title: "Add a producer",
+      desc: "Create a new producer, publish it to Core and add its products.",
+      steps: [
+        { page: "studio", at: /^#producers(\?|$)/, go: "#producers", el: '.page-head a[href="#producers/new"]', title: "Producers in Studio",
+          text: "The producers on the site. Producers are shared by all Belmonte sites: a new one is created in the shared catalogue and published to Core. Click <b>New producer</b>.", done: () => on("studio", /^#producers\/new/) },
+        { page: "studio", at: /^#producers\/new/, go: "#producers/new", el: '[data-editor="newproducer"] .form', title: "About the producer",
+          text: "Name, country, region, what they make and a short, factual introduction, plus a hero image if you have one. Fill in the form or click <b>Fill in example</b>.", fill: ["Fill in example", fillProducer] },
+        { page: "studio", at: /^#producers\/./, go: "#producers/new", el: '[data-save="publish"]', title: "Publish",
+          text: "Click <b>Publish</b>.", done: grab(/^#producers\/([^?]+)/, "producer") },
+        { page: "studio", at: /^#producers\/./, el: 'a[href^="#products/new?producer="]', title: "Add its products",
+          text: "From the producer you can add its products straight away, by Vinmonopolet number. The producer is then chosen for you." },
+        { page: "site", at: /^#pr\./, go: (c) => (c.producer ? "#pr." + c.producer : "#producers"), el: ".producer-head", title: "Live on the website",
+          text: "The producer's page on corebeverages.no. Its products are listed here when you add them." },
       ],
     },
   ];

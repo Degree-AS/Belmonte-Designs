@@ -180,7 +180,9 @@ app; see `core/DESIGN.md`. Brands without `tenders` are unaffected.
 front page, team, contact, links, producer and product texts. It edits a copy of `brand.js` data in localStorage;
 `core/assets/cms-overrides.js` (loaded by `core/index.html` before the engine) applies those edits to the prototype
 and collects tender applications (engine hook `B.onTenderSubmit`). `B.protoLinks` adds links to the prototype
-navigator. See `core/DESIGN.md` for how it maps to Crystallize.
+navigator. Studio can also add producers and products (by Vinmonopolet number) until the ERP integration is ready;
+the browser cannot call Vinmonopolet, so the prototype looks numbers up in `core/assets/vm-snapshot.js`. See
+`core/DESIGN.md` for how it maps to Crystallize.
 
 Proposed 2026-12 (Core): **Core Bar** (`#bar`), a closed area for the trade with access requests, Studio approval,
 email-link login, recipes and courses/events with sign-up. Its code is `core/assets/core-bar.js` (loaded by

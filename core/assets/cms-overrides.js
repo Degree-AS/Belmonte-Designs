@@ -25,6 +25,9 @@
     for (const k of ["team", "contactGroups", "nav", "menu", "footerLinks", "home", "contact"]) if (s[k]) B[k] = s[k];
     if (s.producers) B.producers.forEach((p) => Object.assign(p, s.producers[p.slug] || {}));
     if (s.wines) B.wines.forEach((w) => Object.assign(w, s.wines[w.slug] || {}));
+    // Producers and products added in Studio (until the ERP integration is ready; products by Vinmonopolet number)
+    if (s.newProducers) B.producers.push(...published(s.newProducers));
+    if (s.newProducts) B.wines.push(...published(s.newProducts).filter((w) => B.producers.some((p) => p.slug === w.producer)).map((w) => ({ shape: "spirit", glass: "amber", ...w })));
   }
 
   // Tender applications from the site go to the Studio inbox (in the app: emailed to Core and listed in Studio)
