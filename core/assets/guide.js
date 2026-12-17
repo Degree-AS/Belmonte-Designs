@@ -330,6 +330,7 @@
   .gd-item b { font-size: 15px; } .gd-item .who { font-size: 12px; color: #8A5A1C; font-weight: 600; } .gd-item .d { font-size: 13px; color: #444; }
   .gd-note { margin: 0; padding: 12px 14px; border: 1px dashed rgba(11, 15, 15, .4); font-size: 13px; }
   .gd-menu .gd-row.nav { margin: 0; }
+  .proto a.gd-launch { color: var(--core-amber, #C98A3A); font-weight: 700; }
   @media (max-width: 720px) {
     .gd-card, .gd-card.left, .gd-card.right { left: 12px; right: 12px; width: auto; bottom: ${STUDIO ? 12 : 70}px; max-height: 46vh; overflow: auto; }
     .gd-cols { grid-template-columns: 1fr; } .gd-menu { padding: 18px; }
@@ -460,6 +461,14 @@
 
   // "Guides" in the site's page navigator (Studio has its own button in the header)
   if (!STUDIO) B.protoLinks = [...(B.protoLinks || []), ["Guides", "#guides"]];
+  // The navigator scrolls sideways on narrow screens, so put Guides first (after the title) where it is always visible
+  const frontGuides = () => {
+    const nav = document.querySelector("nav.proto"), a = nav && nav.querySelector('a[href="#guides"]'), title = nav && nav.querySelector(".t");
+    if (!a || !title || title.nextElementSibling === a) return;
+    a.classList.add("gd-launch");
+    title.after(a);
+  };
+  if (!STUDIO) new MutationObserver(frontGuides).observe(document.documentElement, { childList: true, subtree: true });
 
   function boot() {
     mount();
