@@ -25,6 +25,7 @@ see "Review 2026-11-04".
 | `assets/brand.js` | Content and sample data (home and article as CMS block lists) |
 | `assets/full-*`, `wordmark-*`, `monogram-*` | Logo cut from the transparent PNG: full logo, CORE BEVERAGES wordmark and CB monogram, in Ink and Mist |
 | `logos/` | Supplied PNG exports, renamed and resized to 1600 px |
+| `assets/guide.js` | Prototype only: step-by-step guides for client reviews and testing (see the end of this file) |
 
 ## Proposed direction
 
@@ -288,3 +289,19 @@ trade (to be confirmed by Core's lawyer).
 - **Privacy**: members' personal data (name, work email, role) needs a line in Core's privacy policy, a data
   processing agreement with Crystallize covering customers, and deletion on request (Studio › Delete for good).
 - Rough size: a few weeks on top of Tenders and Studio; most of it is login, emails and the member admin.
+
+## Prototype guides (2026-12-17)
+
+For the review with Sabrina and for testing on her own, `assets/guide.js` adds step-by-step guides to the website and
+Core Studio. Each guide highlights what to click, explains it in a card, can fill in forms with example data and
+moves on when the step is done; a guide continues from the website into Studio and back. They are prototype tooling
+(like the page navigator), not something to build in the app.
+
+- Tenders: *Apply for a tender* (producer), *Handle the applications* and *Publish a new tender* (Core in Studio).
+- Core Bar: *From access request to member* (bar staff applies, Core approves, the member logs in), *Recipes and
+  course sign-up* and *Log in with an email link* (member), *Close an account*, *Add a course or event* and *Add a
+  recipe* (Core in Studio).
+
+Open the list with **Guides** in the page navigator or the Studio header, or with
+`index.html?guides`; `?tour=<id>` (e.g. `?tour=bar-access`) starts one directly. The list also says that the
+prototype sends no real emails and keeps everything in the browser, and has **Reset prototype data**.

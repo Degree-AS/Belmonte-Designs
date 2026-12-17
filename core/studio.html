@@ -45,6 +45,7 @@
   .crumbs { font-size: 13px; color: var(--slate); }
   .crumbs a { text-decoration: none; }
   .crumbs a:hover { text-decoration: underline; }
+  .top-r { display: flex; align-items: center; gap: 18px; }
   .who { display: flex; align-items: center; gap: 10px; font-size: 13px; }
   .who img { width: 32px; height: 32px; object-fit: cover; object-position: top; border-radius: 50%; filter: grayscale(1); }
   .page { padding: clamp(24px, 3vw, 40px); max-width: 1180px; }
@@ -196,6 +197,7 @@
     <div class="foot">
       <label class="switch"><input type="checkbox" data-toggle-map> Show Crystallize mapping</label>
       <a href="index.html" target="_blank" rel="noopener">Open the website ↗</a>
+      <a href="#guides" data-guide-open>Guides: step by step</a>
       <a href="#" data-reset>Reset prototype data</a>
       <span>Prototype: changes are saved in this browser only.</span>
     </div>
@@ -203,7 +205,7 @@
   <div class="main">
     <header class="top">
       <div class="crumbs" data-crumbs></div>
-      <div class="who" data-who></div>
+      <div class="top-r"><button class="btn sm" type="button" data-guide-open>Guides</button><div class="who" data-who></div></div>
     </header>
     <div class="page" data-page></div>
   </div>
@@ -1041,5 +1043,6 @@
   render();
 })();
 </script>
+<script src="assets/guide.js"></script>
 </body>
 </html>

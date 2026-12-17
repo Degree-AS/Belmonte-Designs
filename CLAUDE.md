@@ -190,6 +190,13 @@ pages, parse, after })]`, a generic hook for one brand's prototype-only pages (`
 marked `data-ext-form` are left to the extension). Prefer this hook over adding brand-specific features to the
 engine.
 
+`core/assets/guide.js` adds **guides** to the Core prototype: step-by-step tours of the Tenders and Core Bar flows
+(highlight, instruction card, "Fill in example", moves on when the step is done). Prototype tooling like the page
+navigator, not part of the design. Loaded by `core/index.html` (before the engine) and `core/studio.html`; the running
+tour is in localStorage (`core-guide`), so it continues across the two pages. Open with **Guides** in the navigator or
+Studio header, `?guides`, or start one with `?tour=<id>`. Tours are data (`TOURS`): when you change a flow or its
+selectors, update the tour and play them all again.
+
 Brand data options (no app change, just data or wording): `wines[].volume` (default "0,75 L"), `wines[].sugar`
 (the product table's sugar row; otherwise guessed from the sweetness meter), `vm: ""` for a product not at
 Vinmonopolet (no number or GTIN row), bottle `shape:
